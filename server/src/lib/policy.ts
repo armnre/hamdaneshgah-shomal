@@ -1,8 +1,11 @@
 // Pure authorization/validation rules — no platform imports, so they are unit-testable.
-export type Role = 'Super Admin' | 'Content Editor' | 'Association Manager';
+export type Role = 'Super Admin' | 'Associations Supervisor' | 'Content Editor' | 'Association Manager';
+export const ROLES = ['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager'] as const;
 
 export const ROLE_ENTITIES: Record<Role, string[]> = {
   'Super Admin': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'members', 'settings', 'messages', 'audit', 'years', 'associationYears', 'associationMajors', 'positions', 'terms', 'elections', 'candidates', 'voters'],
+  // مسئول انجمن‌ها: همه‌ی انجمن‌ها و محتوایشان، بدون انتخابات/واجدین/کاربران/تنظیمات/گزارش رخدادها
+  'Associations Supervisor': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'messages', 'associationYears', 'associationMajors', 'positions', 'terms'],
   'Content Editor': ['news', 'events', 'categories', 'media', 'messages'],
   'Association Manager': ['associations', 'news', 'events', 'media'],
 };

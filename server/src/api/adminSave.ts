@@ -20,7 +20,7 @@ const SCHEMAS = {
   events: z.object({ title: z.string().trim().min(3).max(250), slug: s(80), summary: s(600), body: s(50000), coverUrl: imgUrl, kind: z.enum(['Event', 'Conference', 'Course', 'Call']), startAt: z.string().min(1), endAt: z.string().optional().nullable(), location: s(250), registrationUrl: url, association: id, status, featured: z.boolean().default(false) }),
   categories: z.object({ name: z.string().trim().min(2).max(80), slug: s(80) }),
   media: z.object({ title: z.string().trim().min(2).max(200), fileUrl: httpUrl(true), altText: s(300), source: s(500), license: s(200) }),
-  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Content Editor', 'Association Manager']), association: id, active: z.boolean().default(true) }),
+  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager']), association: id, active: z.boolean().default(true), password: z.string().max(200).optional().nullable() }),
   settings: z.object({ key: z.string().trim().min(1).max(60), value: s(5000) }),
   messages: z.object({ status: z.enum(['New', 'Read', 'Closed']) }),
   years: z.object({ title: z.string().trim().regex(/^[۰-۹0-9]{4}-[۰-۹0-9]{4}$/, 'قالب سال'), status: z.enum(['Upcoming', 'Current', 'Archived']), sortOrder: z.number().int().optional().nullable() }),
@@ -206,9 +206,17 @@ export default createEndpoint({
       throw new ZiteError({ code: 'BAD_REQUEST', message: 'dates', userFacingMessage: 'زمان پایان باید بعد از زمان شروع باشد.' });
     }
     if (input.entity === 'members') {
+      const password = data.password ? String(data.password) : '';
+      delete data.password;
+      if (password && password.length < 8) bad('رمز عبور باید حداقل ۸ نویسه باشد.');
       const { records } = await zite.auth.findAllUsers({ filters: { email: String(data.email).toLowerCase() }, limit: 1 });
-      const u = records[0];
-      if (!u) throw new ZiteError({ code: 'BAD_REQUEST', message: 'no user', userFacingMessage: 'کاربری با این ایمیل یافت نشد؛ ابتدا باید یک‌بار وارد سامانه شود.' });
+      let u = records[0];
+      if (!u && !password) bad('این ایمیل هنوز حساب ندارد؛ برای ساخت حساب، رمز عبور هم وارد کنید.');
+      if (password) {
+        const id = await zite.auth.setPassword(String(data.email), password);
+        u = (await zite.auth.findAllUsers({ filters: { email: String(data.email).toLowerCase() }, limit: 1 })).records[0] ?? u;
+        if (!u) u = { id, email: String(data.email).toLowerCase(), name: '', image: null };
+      }
       if (data.role === 'Association Manager' && !data.association) throw new ZiteError({ code: 'BAD_REQUEST', message: 'assoc', userFacingMessage: 'برای مدیر انجمن، انجمن را انتخاب کنید.' });
       if (u.id === context.user.id && (data.role !== 'Super Admin' || !data.active)) throw new ZiteError({ code: 'BAD_REQUEST', message: 'self', userFacingMessage: 'نمی‌توانید دسترسی خودتان را کاهش دهید.' });
       const dup = await zite.adminMembers.findOne({ filters: { member: u.id } });

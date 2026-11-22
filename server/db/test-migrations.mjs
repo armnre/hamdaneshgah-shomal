@@ -49,10 +49,18 @@ const expectFail=async(n,s)=>{try{await db.exec(s);console.log('FAIL (accepted):
   const before = (await q(`SELECT count(*)::int n FROM "Candidates"`)).rows[0].n;
   await db.transaction(async (tx) => { for (const st of splitSql(fs.readFileSync(new URL('0017_elections_1405_reschedule.sql', dir), 'utf8'))) await tx.exec(st); });
   await db.transaction(async (tx) => { for (const st of splitSql(fs.readFileSync(new URL('0018_candidates_final_fixes.sql', dir), 'utf8'))) await tx.exec(st); });
+  // 0017 هنوز نام قدیمی را دارد؛ 0020 آن را دوباره به نام درست برمی‌گرداند (تکراری‌ها را هم کنار می‌گذارد)
+  await q(`DELETE FROM "Candidates" c WHERE c."fullName" = 'میثم ابراهیم ملک‌ثابت' AND EXISTS (SELECT 1 FROM "Candidates" d WHERE d."electionId" = c."electionId" AND d."fullName" = 'میثم ابراهیم‌پور ملکشاه')`);
+  await q(`UPDATE "Candidates" SET status = 'Approved' WHERE "fullName" = 'میثم ابراهیم‌پور ملکشاه'`); // replaying 0017 withdrew the renamed row
+  await db.transaction(async (tx) => { for (const st of splitSql(fs.readFileSync(new URL('0020_supervisor_role_name_fix_results_news.sql', dir), 'utf8'))) await tx.exec(st); });
+  const meysam = (await q(`SELECT "fullName" FROM "Candidates" WHERE "studentNumber" = '4021183001'`)).rows.map((r) => r.fullName);
+  if (meysam.join() !== 'میثم ابراهیم‌پور ملکشاه') { bad++; console.log('FAIL 0020 name', meysam); } else console.log('pass: 0020 — میثم ابراهیم‌پور ملکشاه');
+  const news = (await q(`SELECT count(*)::int n FROM "News" WHERE slug = 'election-results-1405-1406' AND status = 'Published'`)).rows[0].n;
+  if (news !== 1) { bad++; console.log('FAIL 0020 news', news); } else console.log('pass: 0020 — خبر اعلام نتایج');
   const after = (await q(`SELECT count(*)::int n FROM "Candidates"`)).rows[0].n;
   if (before !== after) { bad++; console.log('FAIL 0017 not idempotent', before, after); }
   // نام‌های تأییدشده دقیقاً همان فهرست نهایی‌اند
-  const fin = [...fs.readFileSync(new URL('0017_elections_1405_reschedule.sql', dir), 'utf8').matchAll(/^  \('([a-z-]+)', '([^']+)', (?:'\d+'|NULL)\)/gm)].map((m) => `${m[1]}|${m[2] === 'ماهان طباطبایی' ? 'سیده ماهان طباطبایی' : m[2]}`.replace(/[\s\u200c]/g, '')).sort();
+  const fin = [...fs.readFileSync(new URL('0017_elections_1405_reschedule.sql', dir), 'utf8').matchAll(/^  \('([a-z-]+)', '([^']+)', (?:'\d+'|NULL)\)/gm)].map((m) => `${m[1]}|${m[2] === 'ماهان طباطبایی' ? 'سیده ماهان طباطبایی' : m[2] === 'میثم ابراهیم ملک‌ثابت' ? 'میثم ابراهیم‌پور ملکشاه' : m[2]}`.replace(/[\s\u200c]/g, '')).sort();
   const got = (await q(`SELECT a.slug || '|' || c."fullName" k FROM "Candidates" c JOIN "Elections" e ON e.id = c."electionId" JOIN "AssociationYears" ay ON ay.id = e."associationYearId" JOIN "Associations" a ON a.id = ay."associationId" WHERE c.status = 'Approved' AND e."isDemo" = false`)).rows.map((r) => r.k.replace(/[\s\u200c]/g, '')).sort();
   if (fin.length !== 122 || JSON.stringify(fin) !== JSON.stringify(got)) { bad++; console.log('FAIL 0017 names', fin.filter((x) => !got.includes(x)), got.filter((x) => !fin.includes(x))); }
   const wd = (await q(`SELECT "fullName" FROM "Candidates" WHERE status = 'Withdrawn'`)).rows.map((r) => r.fullName);

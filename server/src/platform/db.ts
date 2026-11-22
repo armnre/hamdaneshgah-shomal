@@ -235,5 +235,21 @@ export const zite = {
       const records = await query(`SELECT id, "email", "name", "firstName", "lastName", "image" FROM "ziteUsers"${w} ORDER BY created_at LIMIT ${Math.min(p.limit ?? 100, 1000)}`, params);
       return { records: records as unknown as { id: string; email: string; name: string; image: string | null }[], total: records.length, hasMore: false };
     },
+    /** Creates the login if needed and sets its password (same hash format as scripts/set-admin.mjs). Returns the user id. */
+    async setPassword(emailRaw: string, password: string): Promise<string> {
+      const email = emailRaw.trim().toLowerCase();
+      const ITER = 210000;
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+      const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: ITER }, key, 256);
+      const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u));
+      const stored = `pbkdf2$${ITER}$${b64(salt)}$${b64(new Uint8Array(bits))}`;
+      const rows = await query(
+        `INSERT INTO "ziteUsers" ("email", "name", "passwordHash") VALUES ($1, split_part($1, '@', 1), $2)
+         ON CONFLICT ("email") DO UPDATE SET "passwordHash" = EXCLUDED."passwordHash", updated_at = now() RETURNING id`,
+        [email, stored],
+      );
+      return String(rows[0].id);
+    },
   },
 };

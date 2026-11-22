@@ -87,7 +87,7 @@ export default function FormSheet({ res, open, initial, onClose, onSave, saving 
           </div>
         );
       }
-      default: return <Input {...common} dir={f.dir} type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text'} value={String(val ?? '')} onChange={(e) => set(f.name, e.target.value)} />;
+      default: return <Input {...common} dir={f.dir} type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : f.type === 'password' ? 'password' : 'text'} autoComplete={f.type === 'password' ? 'new-password' : undefined} value={String(val ?? '')} onChange={(e) => set(f.name, e.target.value)} />;
     }
   };
 
