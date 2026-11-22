@@ -12,6 +12,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@proj
 import { cn } from '@project/components/lib/utils';
 import { Field, Resource } from './resources';
 import { useOptions } from './AdminApp';
+import PasswordInput from './PasswordInput';
 import { faDate, fromLocalInput, toLocalInput } from '../lib/format';
 
 type Vals = Record<string, unknown>;
@@ -22,6 +23,8 @@ function validate(fields: Field[], v: Vals) {
     const val = v[f.name];
     if (f.required && (val === undefined || val === null || val === '')) e[f.name] = 'این فیلد الزامی است';
     if (val && (f.type === 'url' || f.type === 'image') && !/^https?:\/\/.+/.test(String(val))) e[f.name] = 'نشانی باید با http(s) شروع شود';
+    if (val && f.type === 'password' && String(val).length < 8) e[f.name] = 'رمز عبور باید حداقل ۸ نویسه باشد';
+    if (f.name === 'association' && v.role === 'Association Manager' && !val) e[f.name] = 'برای دبیر/مدیر انجمن، انجمن را انتخاب کنید';
     if (val && f.type === 'email' && !/^\S+@\S+\.\S+$/.test(String(val))) e[f.name] = 'ایمیل معتبر نیست';
   }
   return e;
@@ -73,6 +76,7 @@ export default function FormSheet({ res, open, initial, onClose, onSave, saving 
       case 'markdown': return <Textarea {...common} rows={10} className="font-mono text-sm leading-7" value={String(val ?? '')} onChange={(e) => set(f.name, e.target.value)} />;
       case 'image': return <ImageInput id={f.name} value={String(val ?? '')} onChange={(x) => set(f.name, x)} />;
       case 'checkbox': return null;
+      case 'password': return <PasswordInput id={f.name} value={String(val ?? '')} onChange={(x) => set(f.name, x)} invalid={!!errors[f.name]} />;
       case 'datetime': return (<div className="grid gap-1"><Input {...common} type="datetime-local" dir="ltr" value={toLocalInput(val)} onChange={(e) => set(f.name, fromLocalInput(e.target.value))} />{Boolean(val) && <span className="text-xs text-muted-foreground">{faDate(val, true)} (به وقت تهران)</span>}</div>);
       case 'select': {
         let options = f.options ?? (opts?.[f.source!] ?? []).map((o) => ({ value: o.id, label: o.name }));
@@ -87,14 +91,14 @@ export default function FormSheet({ res, open, initial, onClose, onSave, saving 
           </div>
         );
       }
-      default: return <Input {...common} dir={f.dir} type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : f.type === 'password' ? 'password' : 'text'} autoComplete={f.type === 'password' ? 'new-password' : undefined} value={String(val ?? '')} onChange={(e) => set(f.name, e.target.value)} />;
+      default: return <Input {...common} dir={f.dir} type={f.type === 'number' ? 'number' : f.type === 'email' ? 'email' : 'text'} value={String(val ?? '')} onChange={(e) => set(f.name, e.target.value)} />;
     }
   };
 
   return (
     <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
       <SheetContent side="left" className="flex w-full flex-col gap-0 p-0 sm:max-w-2xl">
-        <SheetHeader className="border-b p-6"><SheetTitle>{initial?.id ? `ویرایش ${res.singular}` : `${res.singular} جدید`}</SheetTitle></SheetHeader>
+        <SheetHeader className="border-b p-6"><SheetTitle>{initial?.id ? `ویرایش ${res.singular}` : initial?.role === 'Association Manager' && res.entity === 'members' ? 'افزودن دبیر انجمن' : `${res.singular} جدید`}</SheetTitle></SheetHeader>
         <form id="resform" onSubmit={submit} className="flex-1 overflow-y-auto p-6" noValidate>
           <div className="grid gap-5 sm:grid-cols-2">
             {res.fields.filter((f) => f.type !== 'checkbox').map((f) => (

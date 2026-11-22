@@ -14,7 +14,7 @@ import { useTitle } from '../lib/useTitle';
 type Row = Record<string, unknown>;
 
 const QUICK = [
-  { to: '/elections', label: 'انتخابات', icon: Vote },
+  { to: '/elections', label: 'نتایج انتخابات', icon: Vote },
   { to: '/associations', label: 'انجمن‌ها', icon: Users },
   { to: '/news', label: 'اخبار', icon: Newspaper },
   { to: '/events', label: 'رویدادها', icon: CalendarDays },

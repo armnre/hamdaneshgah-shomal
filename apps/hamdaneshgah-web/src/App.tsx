@@ -63,6 +63,12 @@ export default function App() {
           <Route path="/admin/login" element={<AdminLogin />} />
           <Route path="/login" element={<Navigate to="/admin/login" replace />} />
           <Route path="/signin" element={<Navigate to="/admin/login" replace />} />
+          <Route path="/panel/login" element={<AdminLogin variant="panel" />} />
+          <Route path="/dabir" element={<Navigate to="/panel" replace />} />
+          <Route path="/panel" element={<AdminApp />}>
+            <Route index element={<Dashboard />} />
+            <Route path=":entity" element={<ResourcePage />} />
+          </Route>
           <Route path="/admin" element={<AdminApp />}>
             <Route index element={<Dashboard />} />
             <Route path="settings" element={<SettingsPage />} />

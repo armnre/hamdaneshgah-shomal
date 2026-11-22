@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useParams, Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'use-debounce';
-import { ArrowUpDown, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowUpDown, Pencil, Plus, Search, Trash2, UserPlus } from 'lucide-react';
+import CredentialsDialog from './CredentialsDialog';
 import { toast } from 'sonner';
 import { adminList, adminSave, adminDelete } from '../lib/api';
 import { Button } from '@project/components/ui/button';
@@ -14,6 +15,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { RESOURCES, Column } from './resources';
 import { useAccess, useOptions } from './AdminApp';
 import FormSheet from './FormSheet';
+import { useBase } from './base';
 import { EmptyState, ErrorState, Pagination } from '../components/site/ui';
 import { errMsg, faDate, faNum, STATUS_LABEL } from '../lib/format';
 
@@ -25,7 +27,8 @@ export default function ResourcePage() {
   const { entity = '' } = useParams();
   const res = RESOURCES[entity];
   const access = useAccess();
-  if (!res || !access.entities.includes(res.entity)) return <Navigate to="/admin" replace />;
+  const base = useBase();
+  if (!res || !access.entities.includes(res.entity)) return <Navigate to={base} replace />;
   return <ResourceInner key={entity} entity={entity} />;
 }
 
@@ -42,6 +45,7 @@ function ResourceInner({ entity }: { entity: string }) {
   const [editing, setEditing] = useState<Row | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Row | null>(null);
+  const [creds, setCreds] = useState<{ email: string; password: string; assoc?: string } | null>(null);
 
   const rows = useMemo(() => {
     let r = ((q.data?.rows as Row[]) ?? []).filter((x) => !ds || res.search.some((k) => String(x[k] ?? '').toLowerCase().includes(ds.toLowerCase())));
@@ -53,7 +57,9 @@ function ResourceInner({ entity }: { entity: string }) {
 
   const save = useMutation({
     mutationFn: (data: Row) => adminSave({ entity: res.entity, id: editing?.id as string | undefined, data }),
-    onSuccess: () => { toast.success('ذخیره شد'); setFormOpen(false); qc.invalidateQueries({ queryKey: ['admin'] }); qc.invalidateQueries({ queryKey: ['adminOptions'] }); },
+    onSuccess: (_r, data) => {
+      toast.success('ذخیره شد'); setFormOpen(false);
+      if (res.entity === 'members' && data.password) setCreds({ email: String(data.email), password: String(data.password), assoc: opts?.associations?.find((o) => o.id === data.association)?.name }); qc.invalidateQueries({ queryKey: ['admin'] }); qc.invalidateQueries({ queryKey: ['adminOptions'] }); },
     onError: (e) => toast.error(errMsg(e)),
   });
   const del = useMutation({
@@ -80,7 +86,10 @@ function ResourceInner({ entity }: { entity: string }) {
     <div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="text-2xl font-extrabold">{res.title}</h1><p className="text-sm text-muted-foreground">{faNum(rows.length)} مورد</p></div>
-        {canCreate && <Button onClick={() => openEdit(null)}><Plus className="ms-1.5 h-4 w-4" />{res.singular} جدید</Button>}
+        <div className="flex flex-wrap gap-2">
+          {res.entity === 'members' && <Button onClick={() => openEdit({ role: 'Association Manager', active: true })}><UserPlus className="ms-1.5 h-4 w-4" />افزودن دبیر انجمن</Button>}
+          {canCreate && <Button variant={res.entity === 'members' ? 'outline' : 'default'} onClick={() => openEdit(null)}><Plus className="ms-1.5 h-4 w-4" />{res.singular} جدید</Button>}
+        </div>
       </div>
       <div className="relative mb-4 max-w-sm">
         <Search className="absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -125,6 +134,7 @@ function ResourceInner({ entity }: { entity: string }) {
         </>
       )}
       <FormSheet res={res} open={formOpen} initial={editing} onClose={() => setFormOpen(false)} onSave={(d) => save.mutate(d)} saving={save.isPending} />
+      <CredentialsDialog creds={creds} onClose={() => setCreds(null)} />
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader><AlertDialogTitle>حذف {res.singular}</AlertDialogTitle><AlertDialogDescription>«{String(toDelete?.title ?? toDelete?.name ?? toDelete?.email ?? '')}» برای همیشه حذف می‌شود. این عمل در گزارش رخدادها ثبت خواهد شد.</AlertDialogDescription></AlertDialogHeader>

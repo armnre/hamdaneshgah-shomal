@@ -34,7 +34,7 @@ export default function Footer() {
       <div className="relative border-t border-sidebar-border">
         <div className="container-page flex flex-wrap justify-between gap-3 py-5 text-xs text-sidebar-foreground/70">
           <span>© {new Date().toLocaleDateString('fa-IR-u-ca-persian', { year: 'numeric' })} {st.productName}</span>
-          <span className="flex gap-4"><Link to="/privacy">حریم خصوصی</Link><Link to="/terms">شرایط استفاده</Link></span>
+          <span className="flex gap-4"><Link to="/privacy">حریم خصوصی</Link><Link to="/terms">شرایط استفاده</Link><Link to="/panel/login">ورود دبیران انجمن</Link></span>
         </div>
       </div>
     </footer>

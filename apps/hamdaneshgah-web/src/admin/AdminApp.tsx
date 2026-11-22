@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { errMsg, ROLE_LABEL } from '../lib/format';
 import { useTitle } from '../lib/useTitle';
 import { LogoMark } from '../components/site/Logo';
+import { useBase } from './base';
 
 type Access = GetMyAccessOutputType;
 const Ctx = createContext<Access | null>(null);
@@ -21,29 +22,29 @@ export function useOptions() {
 }
 
 const NAV = [
-  { to: '/admin', label: 'داشبورد', icon: LayoutDashboard, entity: null },
-  { to: '/admin/news', label: 'اخبار', icon: Newspaper, entity: 'news' },
-  { to: '/admin/events', label: 'رویدادها و دوره‌ها', icon: CalendarDays, entity: 'events' },
-  { to: '/admin/associations', label: 'انجمن‌ها', icon: Users, entity: 'associations' },
-  { to: '/admin/faculties', label: 'دانشکده‌ها', icon: Building2, entity: 'faculties' },
-  { to: '/admin/majors', label: 'رشته‌ها', icon: BookOpen, entity: 'majors' },
-  { to: '/admin/years', label: 'سال‌های تحصیلی', icon: CalendarRange, entity: 'years' },
-  { to: '/admin/associationYears', label: 'انجمن‌های هر سال', icon: Network, entity: 'associationYears' },
-  { to: '/admin/associationMajors', label: 'نگاشت رشته به انجمن', icon: GitMerge, entity: 'associationMajors' },
-  { to: '/admin/positions', label: 'سمت‌ها', icon: BadgeCheck, entity: 'positions' },
-  { to: '/admin/terms', label: 'دوره‌های مسئولیت', icon: UserCog, entity: 'terms' },
-  { to: '/admin/elections', label: 'انتخابات', icon: Vote, entity: 'elections' },
-  { to: '/admin/candidates', label: 'نامزدها', icon: UserCheck, entity: 'candidates' },
-  { to: '/admin/voters', label: 'واجدین رأی', icon: ListChecks, entity: 'voters' },
-  { to: '/admin/voter-import', label: 'ورود فهرست واجدین', icon: Upload, entity: 'voters' },
-  { to: '/admin/tally', label: 'شمارش آرا', icon: BarChart3, entity: 'elections' },
-  { to: '/admin/reports', label: 'گزارش رسمی نتایج', icon: FileBarChart, entity: 'elections' },
-  { to: '/admin/categories', label: 'دسته‌بندی‌ها', icon: Tags, entity: 'categories' },
-  { to: '/admin/media', label: 'رسانه‌ها', icon: Image, entity: 'media' },
-  { to: '/admin/messages', label: 'پیام‌ها', icon: Inbox, entity: 'messages' },
-  { to: '/admin/members', label: 'کاربران و نقش‌ها', icon: ShieldCheck, entity: 'members' },
-  { to: '/admin/audit', label: 'گزارش رخدادها', icon: ScrollText, entity: 'audit' },
-  { to: '/admin/settings', label: 'تنظیمات', icon: Settings, entity: 'settings' },
+  { to: '', label: 'داشبورد', icon: LayoutDashboard, entity: null },
+  { to: '/news', label: 'اخبار', icon: Newspaper, entity: 'news' },
+  { to: '/events', label: 'رویدادها و دوره‌ها', icon: CalendarDays, entity: 'events' },
+  { to: '/associations', label: 'انجمن‌ها', icon: Users, entity: 'associations' },
+  { to: '/faculties', label: 'دانشکده‌ها', icon: Building2, entity: 'faculties' },
+  { to: '/majors', label: 'رشته‌ها', icon: BookOpen, entity: 'majors' },
+  { to: '/years', label: 'سال‌های تحصیلی', icon: CalendarRange, entity: 'years' },
+  { to: '/associationYears', label: 'انجمن‌های هر سال', icon: Network, entity: 'associationYears' },
+  { to: '/associationMajors', label: 'نگاشت رشته به انجمن', icon: GitMerge, entity: 'associationMajors' },
+  { to: '/positions', label: 'سمت‌ها', icon: BadgeCheck, entity: 'positions' },
+  { to: '/terms', label: 'دوره‌های مسئولیت', icon: UserCog, entity: 'terms' },
+  { to: '/elections', label: 'انتخابات', icon: Vote, entity: 'elections' },
+  { to: '/candidates', label: 'نامزدها', icon: UserCheck, entity: 'candidates' },
+  { to: '/voters', label: 'واجدین رأی', icon: ListChecks, entity: 'voters' },
+  { to: '/voter-import', label: 'ورود فهرست واجدین', icon: Upload, entity: 'voters' },
+  { to: '/tally', label: 'شمارش آرا', icon: BarChart3, entity: 'elections' },
+  { to: '/reports', label: 'گزارش رسمی نتایج', icon: FileBarChart, entity: 'elections' },
+  { to: '/categories', label: 'دسته‌بندی‌ها', icon: Tags, entity: 'categories' },
+  { to: '/media', label: 'رسانه‌ها', icon: Image, entity: 'media' },
+  { to: '/messages', label: 'پیام‌ها', icon: Inbox, entity: 'messages' },
+  { to: '/members', label: 'کاربران و نقش‌ها', icon: ShieldCheck, entity: 'members' },
+  { to: '/audit', label: 'گزارش رخدادها', icon: ScrollText, entity: 'audit' },
+  { to: '/settings', label: 'تنظیمات', icon: Settings, entity: 'settings' },
 ];
 
 function Center({ children }: { children: React.ReactNode }) {
@@ -51,17 +52,21 @@ function Center({ children }: { children: React.ReactNode }) {
 }
 
 export default function AdminApp() {
-  useTitle('پنل مدیریت', undefined, true);
+  const base = useBase();
+  useTitle(base === '/panel' ? 'پنل دبیران انجمن' : 'پنل مدیریت', undefined, true);
   const { user, isLoading } = useAuth();
   const loc = useLocation();
   const q = useQuery({ queryKey: ['myAccess'], queryFn: () => getMyAccess({}), enabled: !!user });
   const qc = useQueryClient();
   const claim = useMutation({ mutationFn: () => claimSuperAdmin({}), onSuccess: () => { toast.success('شما مدیر کل سامانه شدید.'); qc.invalidateQueries(); }, onError: (e) => toast.error(errMsg(e)) });
 
-  if (!isLoading && !user) return <Navigate to={`/admin/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!isLoading && !user) return <Navigate to={`${base}/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   if (isLoading || !user || q.isLoading) return <Center><Loader2 className="h-6 w-6 animate-spin text-primary" /></Center>;
   if (q.isError) return <Center><p>{errMsg(q.error)}</p></Center>;
   const access = q.data!;
+  // دبیران انجمن فقط از /panel وارد می‌شوند و بقیه‌ی نقش‌ها از /admin
+  if (access.role === 'Association Manager' && base === '/admin') return <Navigate to={loc.pathname.replace(/^\/admin/, '/panel') + loc.search} replace />;
+  if (access.role && access.role !== 'Association Manager' && base === '/panel') return <Navigate to={loc.pathname.replace(/^\/panel/, '/admin') + loc.search} replace />;
   if (!access.role) {
     return (
       <Center>
@@ -84,10 +89,11 @@ export default function AdminApp() {
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const access = useAccess();
+  const base = useBase();
   return (
     <nav className="grid gap-1 p-3" aria-label="منوی مدیریت">
       {NAV.filter((n) => !n.entity || access.entities.includes(n.entity)).map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={to} end={to === '/admin'} onClick={onNavigate}
+        <NavLink key={to} to={base + to} end={to === ''} onClick={onNavigate}
           className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', isActive && 'bg-sidebar-accent font-semibold text-sidebar-primary')}>
           <Icon className="h-4 w-4" />{label}
         </NavLink>
@@ -100,8 +106,10 @@ function Shell({ email }: { email: string }) {
   const access = useAccess();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
-  const current = NAV.find((n) => n.to === loc.pathname) ?? NAV.find((n) => n.to !== '/admin' && loc.pathname.startsWith(n.to));
-  const brand = <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5 font-black text-sidebar-accent-foreground"><LogoMark className="h-8 w-8" />هم‌دانشگاهی<span className="text-sidebar-primary text-sm">· پنل مدیریت</span></div>;
+  const base = useBase();
+  const sub = loc.pathname.slice(base.length);
+  const current = NAV.find((n) => n.to === sub) ?? NAV.find((n) => n.to !== '' && sub.startsWith(n.to));
+  const brand = <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5 font-black text-sidebar-accent-foreground"><LogoMark className="h-8 w-8" />هم‌دانشگاهی<span className="text-sidebar-primary text-sm">· {base === '/panel' ? 'پنل دبیران' : 'پنل مدیریت'}</span></div>;
   return (
     <div className="min-h-screen bg-muted/40 lg:grid lg:grid-cols-[260px_1fr]">
       <aside className="sticky top-0 hidden h-screen overflow-y-auto bg-sidebar text-sidebar-foreground lg:block">{brand}<SideNav /></aside>
@@ -111,7 +119,7 @@ function Shell({ email }: { email: string }) {
       <div className="min-w-0">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="منو"><Menu /></Button>
-          <nav aria-label="مسیر" className="text-sm text-muted-foreground"><Link to="/admin">پنل</Link>{current && current.to !== '/admin' && <> / <span className="text-foreground">{current.label}</span></>}</nav>
+          <nav aria-label="مسیر" className="text-sm text-muted-foreground"><Link to={base}>پنل</Link>{current && current.to !== '' && <> / <span className="text-foreground">{current.label}</span></>}</nav>
           <div className="me-auto flex items-center gap-2">
             <div className="hidden text-left text-xs sm:block"><p dir="ltr">{email}</p><p className="text-muted-foreground">{ROLE_LABEL[access.role ?? '']}</p></div>
             <Button variant="ghost" size="icon" asChild aria-label="مشاهده سایت"><Link to="/" target="_blank"><ExternalLink className="h-4 w-4" /></Link></Button>

@@ -13,7 +13,7 @@ export const NAV = [
   { to: '/associations', label: 'انجمن‌های علمی' },
   { to: '/faculties', label: 'دانشکده‌ها' },
   { to: '/structure', label: 'ساختار انجمن‌ها' },
-  { to: '/elections', label: 'انتخابات' },
+  { to: '/elections', label: 'نتایج انتخابات' },
   { to: '/news', label: 'اخبار و اطلاعیه‌ها' },
   { to: '/events', label: 'رویدادها' },
 ];

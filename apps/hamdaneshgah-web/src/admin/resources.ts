@@ -218,8 +218,8 @@ export const RESOURCES: Record<string, Resource> = {
     entity: 'members', title: 'کاربران و نقش‌ها', singular: 'نقش', search: ['email', 'label'], defaults: { active: true, role: 'Content Editor' },
     columns: [{ key: 'email', label: 'ایمیل' }, { key: 'role', label: 'نقش', kind: 'label', map: ROLE_LABEL }, { key: 'association', label: 'انجمن', kind: 'lookup', source: 'associations' }, { key: 'active', label: 'فعال', kind: 'bool' }],
     fields: [
-      { name: 'email', label: 'ایمیل کاربر', type: 'email', required: true, dir: 'ltr', hint: 'برای دبیر انجمن نقش «مدیر انجمن» و انجمنش را انتخاب کنید' },
-      { name: 'password', label: 'رمز عبور ورود', type: 'password', dir: 'ltr', hint: 'برای ساخت حساب جدید الزامی است (حداقل ۸ نویسه). برای حساب موجود خالی بگذارید تا رمز قبلی بماند.' },
+      { name: 'email', label: 'ایمیل کاربر', type: 'email', required: true, dir: 'ltr', hint: 'برای دبیر انجمن از دکمه‌ی «افزودن دبیر انجمن» استفاده کنید یا نقش «دبیر / مدیر انجمن» و انجمنش را انتخاب کنید' },
+      { name: 'password', label: 'رمز عبور ورود', type: 'password', dir: 'ltr', hint: 'رمز دلخواه بنویسید یا «ساخت رمز تصادفی» را بزنید (حداقل ۸ نویسه). برای حساب موجود خالی بگذارید تا رمز قبلی بماند.' },
       { name: 'role', label: 'نقش', type: 'select', options: opts(ROLE_LABEL), required: true },
       { name: 'association', label: 'انجمن (برای مدیر انجمن)', type: 'select', source: 'associations' },
       { name: 'active', label: 'فعال', type: 'checkbox' },
