@@ -25,12 +25,12 @@ export default function NewsList() {
   return (
     <>
       <PageHero image="/shomal/campus-grounds-5.jpg" title="اخبار و اطلاعیه‌ها" subtitle="اطلاعیه‌های رسمی، اخبار انجمن‌ها و گزارش فعالیت‌های دانشجویی." />
-      <div className="container-page py-10">
-        <div className="mb-8 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="container-page py-6 sm:py-10">
+        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0">
             {[{ id: '', name: 'همه' }, ...cats].map((c) => (
               <button key={String(c.id)} onClick={() => { setCat(String(c.id)); setPage(1); }} aria-pressed={cat === c.id}
-                className={cn('shrink-0 rounded-full border px-4 py-2 text-sm transition', cat === c.id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary/40')}>{String(c.name)}</button>
+                className={cn('shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition', cat === c.id ? 'border-primary bg-primary text-primary-foreground' : 'bg-card hover:border-primary/40')}>{String(c.name)}</button>
             ))}
           </div>
           <div className="relative md:w-72">
@@ -39,9 +39,9 @@ export default function NewsList() {
           </div>
         </div>
         {query.isError ? <ErrorState onRetry={() => query.refetch()} /> : query.isLoading ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-80 rounded-2xl" />)}</div>
+          <div className="grid gap-3 md:grid-cols-2">{[1, 2, 3, 4, 5, 6].map((i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
         ) : rows.length === 0 ? <EmptyState title="خبری یافت نشد" text="هنوز خبری با این مشخصات منتشر نشده است." /> : (
-          <div className={cn('grid gap-6 sm:grid-cols-2 lg:grid-cols-3', query.isFetching && 'opacity-60')}>{rows.map((n) => <NewsCard key={String(n.id)} n={n} />)}</div>
+          <div className={cn('grid gap-3 md:grid-cols-2', query.isFetching && 'opacity-60')}>{rows.map((n, i) => <div key={String(n.id)} className={page === 1 && i === 0 && !cat && !dq ? 'md:col-span-2' : ''}><NewsCard n={n} large={page === 1 && i === 0 && !cat && !dq} /></div>)}</div>
         )}
         <Pagination page={page} pages={Number(query.data?.pages ?? 1)} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />
       </div>

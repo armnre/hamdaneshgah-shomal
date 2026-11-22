@@ -21,18 +21,18 @@ export default function NewsDetail() {
   const related = (q.data?.related as Row[]) ?? [];
 
   return (
-    <div className="container-page grid gap-12 py-8 lg:grid-cols-[1fr_300px]">
-      <article className="min-w-0">
+    <div className="container-page grid gap-10 py-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <article className="min-w-0 max-w-3xl">
         <Crumbs items={[{ to: '/', label: 'خانه' }, { to: '/news', label: 'اخبار' }, { label: String(n.title) }]} />
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {Boolean(n.isAnnouncement) && <Badge className="bg-accent text-accent-foreground hover:bg-accent">اطلاعیه</Badge>}
           {Boolean(n.categoryName) && <Badge variant="secondary">{String(n.categoryName)}</Badge>}
           <span className="flex items-center gap-1"><Calendar className="h-4 w-4" />{faDate(n.publishAt, true)}</span>
         </div>
-        <h1 className="mt-4 text-2xl font-black leading-[1.6] sm:text-4xl sm:leading-[1.5]">{String(n.title)}</h1>
-        {Boolean(n.excerpt) && <p className="mt-4 text-lg leading-9 text-muted-foreground">{String(n.excerpt)}</p>}
-        {Boolean(n.coverUrl) && <img src={String(n.coverUrl)} alt={String(n.title)} className="mt-8 w-full rounded-2xl object-cover" />}
-        <div className="mt-8"><Md>{n.body}</Md></div>
+        <h1 className="mt-3 text-xl font-black leading-[1.7] sm:text-3xl sm:leading-[1.55]">{String(n.title)}</h1>
+        {Boolean(n.excerpt) && <p className="mt-3 border-s-4 border-accent ps-4 text-base leading-8 text-muted-foreground sm:text-lg sm:leading-9">{String(n.excerpt)}</p>}
+        {Boolean(n.coverUrl) && <img src={String(n.coverUrl)} alt={String(n.title)} className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" />}
+        <div className="mt-6 overflow-x-auto [&_table]:w-full [&_table]:text-sm [&_td]:border-b [&_td]:px-3 [&_td]:py-2 [&_th]:bg-secondary [&_th]:px-3 [&_th]:py-2 [&_th]:text-start"><Md>{n.body}</Md></div>
         {Boolean(n.associationSlug) && <p className="mt-10 rounded-xl bg-secondary p-4 text-sm">منتشرشده توسط <Link to={`/associations/${n.associationSlug}`} className="font-bold text-primary">{String(n.associationName)}</Link></p>}
       </article>
       <aside className="lg:pt-12">

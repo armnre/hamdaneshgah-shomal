@@ -58,20 +58,12 @@ function HomeSections({ d, loading }: { d?: Row; loading: boolean }) {
     <>
       <section className="container-page mt-14 sm:mt-20">
         <SectionHeading eyebrow="تازه‌ها" title="اخبار و اطلاعیه‌ها" action={<More to="/news" label="همه" />} />
-        {loading ? <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">{sk(2, 'h-64 rounded-2xl')}</div> : news.length === 0 ? (
+        {loading ? <div className="grid gap-3 md:grid-cols-2">{sk(4, 'h-28 rounded-2xl')}</div> : news.length === 0 ? (
           <EmptyState title="هنوز خبری منتشر نشده است" text="اخبار و اطلاعیه‌ها پس از انتشار در اینجا نمایش داده می‌شوند." />
         ) : (
-          <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-            <NewsCard n={news[0]} large />
-            <div className="divide-y rounded-2xl border bg-card">{news.slice(1, 5).map((n) => (
-              <Link key={String(n.id)} to={`/news/${n.slug}`} className="flex items-center gap-3 p-4 transition hover:bg-secondary/60">
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs text-muted-foreground">{String(n.categoryName ?? 'خبر')}</p>
-                  <p className="mt-0.5 line-clamp-2 font-bold leading-7">{String(n.title)}</p>
-                </div>
-                <ChevronLeft className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-              </Link>
-            ))}</div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="md:col-span-2"><NewsCard n={news[0]} large /></div>
+            {news.slice(1, 5).map((n) => <NewsCard key={String(n.id)} n={n} />)}
           </div>
         )}
       </section>

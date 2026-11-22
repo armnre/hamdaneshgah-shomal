@@ -1,25 +1,44 @@
 import { Link } from 'react-router-dom';
-import { Calendar, MapPin, ArrowLeft } from 'lucide-react';
+import { Calendar, MapPin, ArrowLeft, Megaphone, Newspaper } from 'lucide-react';
 import { Badge } from '@project/components/ui/badge';
-import { Cover } from './ui';
 import { majorIcon } from '../../lib/majorIcon';
 import { faDate, faDayMonth, KIND_LABEL } from '../../lib/format';
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => (v == null ? '' : String(v));
 
+function NewsThumb({ n, className }: { n: Row; className?: string }) {
+  if (n.coverUrl) return <img src={s(n.coverUrl)} alt="" loading="lazy" className={`h-full w-full object-cover ${className ?? ''}`} />;
+  const Icon = n.isAnnouncement ? Megaphone : Newspaper;
+  return (
+    <div className={`relative grid h-full w-full place-items-center overflow-hidden bg-primary ${className ?? ''}`} aria-hidden>
+      <div className="absolute -end-6 -top-6 h-20 w-20 rounded-full bg-accent/25" />
+      <div className="absolute -bottom-8 -start-4 h-16 w-16 rounded-full bg-primary-foreground/10" />
+      <Icon className="relative h-7 w-7 text-accent" />
+    </div>
+  );
+}
+
+function NewsMeta({ n }: { n: Row }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+      {Boolean(n.isAnnouncement) && <Badge className="bg-accent px-2 py-0 text-[11px] text-accent-foreground hover:bg-accent">اطلاعیه</Badge>}
+      {Boolean(n.categoryName) && <Badge variant="secondary" className="px-2 py-0 text-[11px]">{s(n.categoryName)}</Badge>}
+      <span className="flex items-center gap-1"><Calendar className="h-3.5 w-3.5" />{faDate(n.publishAt)}</span>
+    </div>
+  );
+}
+
+/** Compact, responsive news card: thumbnail beside text (stacked thumb only on wide grid cards). */
 export function NewsCard({ n, large }: { n: Row; large?: boolean }) {
   return (
-    <Link to={`/news/${s(n.slug)}`} className="group flex flex-col overflow-hidden rounded-2xl border bg-card shadow-[var(--shadow-sm)] transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-md)]">
-      <div className={large ? 'aspect-[16/9]' : 'aspect-[16/10]'}><Cover src={n.coverUrl} alt={s(n.title)} /></div>
-      <div className="flex flex-1 flex-col p-5">
-        <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          {Boolean(n.isAnnouncement) && <Badge className="bg-accent text-accent-foreground hover:bg-accent">اطلاعیه</Badge>}
-          {Boolean(n.categoryName) && <Badge variant="secondary">{s(n.categoryName)}</Badge>}
-          <span>{faDate(n.publishAt)}</span>
-        </div>
-        <h3 className={`font-bold leading-8 group-hover:text-primary ${large ? 'text-xl' : ''}`}>{s(n.title)}</h3>
-        {Boolean(n.excerpt) && <p className="mt-2 line-clamp-2 text-sm leading-7 text-muted-foreground">{s(n.excerpt)}</p>}
+    <Link to={`/news/${s(n.slug)}`} className="group flex h-full gap-4 rounded-2xl border bg-card p-3 transition hover:border-primary/40 hover:shadow-[var(--shadow-md)] sm:p-4">
+      <div className={`shrink-0 overflow-hidden rounded-xl ${large ? 'h-24 w-24 sm:h-32 sm:w-40' : 'h-20 w-20 sm:h-24 sm:w-24'}`}><NewsThumb n={n} /></div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <NewsMeta n={n} />
+        <h3 className={`mt-2 line-clamp-2 font-bold leading-7 group-hover:text-primary ${large ? 'sm:text-lg sm:leading-8' : 'text-[15px]'}`}>{s(n.title)}</h3>
+        {Boolean(n.excerpt) && <p className={`mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground ${large ? '' : 'hidden sm:block'}`}>{s(n.excerpt)}</p>}
+        <span className="mt-auto flex items-center gap-1 pt-2 text-xs font-semibold text-primary opacity-80 group-hover:opacity-100">ادامه‌ی خبر<ArrowLeft className="h-3.5 w-3.5 transition group-hover:-translate-x-1" /></span>
       </div>
     </Link>
   );
