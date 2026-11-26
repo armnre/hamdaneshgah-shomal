@@ -26,6 +26,9 @@ const ElectionTally = lazy(() => import('./admin/ElectionTally'));
 const ElectionReports = lazy(() => import('./admin/ElectionReports'));
 const AuditPage = lazy(() => import('./admin/OtherPages').then((m) => ({ default: m.AuditPage })));
 const MessagesPage = lazy(() => import('./admin/OtherPages').then((m) => ({ default: m.MessagesPage })));
+const ProposalsPage = lazy(() => import('./admin/proposals/ProposalsPage'));
+const ProposalForm = lazy(() => import('./admin/proposals/ProposalForm'));
+const ProposalDetail = lazy(() => import('./admin/proposals/ProposalDetail'));
 const SettingsPage = lazy(() => import('./admin/OtherPages').then((m) => ({ default: m.SettingsPage })));
 const Loading = () => <div className="flex min-h-screen items-center justify-center text-muted-foreground" role="status">در حال بارگذاری…</div>;
 
@@ -67,11 +70,19 @@ export default function App() {
           <Route path="/dabir" element={<Navigate to="/panel" replace />} />
           <Route path="/panel" element={<AdminApp />}>
             <Route index element={<Dashboard />} />
+            <Route path="proposals" element={<ProposalsPage />} />
+            <Route path="proposals/new" element={<ProposalForm />} />
+            <Route path="proposals/:id" element={<ProposalDetail />} />
+            <Route path="proposals/:id/edit" element={<ProposalForm />} />
             <Route path=":entity" element={<ResourcePage />} />
           </Route>
           <Route path="/admin" element={<AdminApp />}>
             <Route index element={<Dashboard />} />
             <Route path="settings" element={<SettingsPage />} />
+            <Route path="proposals" element={<ProposalsPage />} />
+            <Route path="proposals/new" element={<ProposalForm />} />
+            <Route path="proposals/:id" element={<ProposalDetail />} />
+            <Route path="proposals/:id/edit" element={<ProposalForm />} />
             <Route path="audit" element={<AuditPage />} />
             <Route path="messages" element={<MessagesPage />} />
             <Route path="voter-import" element={<VoterImport />} />

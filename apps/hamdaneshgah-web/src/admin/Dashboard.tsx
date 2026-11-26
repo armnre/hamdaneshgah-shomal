@@ -7,6 +7,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { useAccess } from './AdminApp';
 import DemoDataCard from './DemoDataCard';
 import SecretaryHome from './SecretaryHome';
+import ProposalsPage from './proposals/ProposalsPage';
 import { ErrorState } from '../components/site/ui';
 import { errMsg, faDate, faNum, ROLE_LABEL } from '../lib/format';
 
@@ -15,6 +16,7 @@ type Row = Record<string, unknown>;
 export default function Dashboard() {
   const access = useAccess();
   if (access.role === 'Association Manager') return <SecretaryHome />;
+  if (access.role === 'Student Affairs Deputy' || access.role === 'Security Director') return <ProposalsPage />;
   return <AdminDashboard />;
 }
 

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart, FileSignature } from 'lucide-react';
 import { useAuth, logout } from '../lib/auth';
 import { getMyAccess, claimSuperAdmin, adminOptions, GetMyAccessOutputType } from '../lib/api';
 import { Button } from '@project/components/ui/button';
@@ -23,6 +23,7 @@ export function useOptions() {
 
 const NAV = [
   { to: '', label: 'داشبورد', icon: LayoutDashboard, entity: null },
+  { to: '/proposals', label: 'فرم‌ها و درخواست‌ها', icon: FileSignature, entity: 'proposals' },
   { to: '/news', label: 'اخبار', icon: Newspaper, entity: 'news' },
   { to: '/events', label: 'رویدادها و دوره‌ها', icon: CalendarDays, entity: 'events' },
   { to: '/associations', label: 'انجمن‌ها', icon: Users, entity: 'associations' },
@@ -111,13 +112,13 @@ function Shell({ email }: { email: string }) {
   const current = NAV.find((n) => n.to === sub) ?? NAV.find((n) => n.to !== '' && sub.startsWith(n.to));
   const brand = <div className="flex h-16 items-center gap-2 border-b border-sidebar-border px-5 font-black text-sidebar-accent-foreground"><LogoMark className="h-8 w-8" />هم‌دانشگاهی<span className="text-sidebar-primary text-sm">· {base === '/panel' ? 'پنل دبیران' : 'پنل مدیریت'}</span></div>;
   return (
-    <div className="min-h-screen bg-muted/40 lg:grid lg:grid-cols-[260px_1fr]">
-      <aside className="sticky top-0 hidden h-screen overflow-y-auto bg-sidebar text-sidebar-foreground lg:block">{brand}<SideNav /></aside>
+    <div className="min-h-screen bg-muted/40 lg:grid lg:grid-cols-[260px_1fr] print:block print:bg-white">
+      <aside className="sticky top-0 hidden print:!hidden h-screen overflow-y-auto bg-sidebar text-sidebar-foreground lg:block">{brand}<SideNav /></aside>
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent side="right" className="w-72 border-0 bg-sidebar p-0 text-sidebar-foreground"><SheetTitle className="sr-only">منو</SheetTitle>{brand}<SideNav onNavigate={() => setOpen(false)} /></SheetContent>
       </Sheet>
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-30 flex print:hidden h-16 items-center gap-3 border-b bg-background/90 px-4 backdrop-blur sm:px-6">
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setOpen(true)} aria-label="منو"><Menu /></Button>
           <nav aria-label="مسیر" className="text-sm text-muted-foreground"><Link to={base}>پنل</Link>{current && current.to !== '' && <> / <span className="text-foreground">{current.label}</span></>}</nav>
           <div className="me-auto flex items-center gap-2">
@@ -126,7 +127,7 @@ function Shell({ email }: { email: string }) {
             <Button variant="ghost" size="icon" onClick={() => logout()} aria-label="خروج"><LogOut className="h-4 w-4" /></Button>
           </div>
         </header>
-        <main className="p-4 sm:p-6 lg:p-8"><Outlet /></main>
+        <main className="p-4 sm:p-6 lg:p-8 print:p-0"><Outlet /></main>
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ export const faNum = (n: unknown) => Number(n ?? 0).toLocaleString('fa-IR');
 
 export const KIND_LABEL: Record<string, string> = { Event: 'رویداد', Conference: 'همایش', Course: 'دوره آموزشی', Call: 'فراخوان' };
 export const STATUS_LABEL: Record<string, string> = { Draft: 'پیش‌نویس', Published: 'منتشرشده', Archived: 'بایگانی', New: 'جدید', Read: 'خوانده‌شده', Closed: 'بسته' };
-export const ROLE_LABEL: Record<string, string> = { 'Super Admin': 'مدیر کل', 'Associations Supervisor': 'مسئول انجمن‌ها', 'Content Editor': 'ویراستار محتوا', 'Association Manager': 'دبیر / مدیر انجمن' };
+export const ROLE_LABEL: Record<string, string> = { 'Super Admin': 'مدیر کل', 'Associations Supervisor': 'کارشناس امور انجمن‌ها', 'Content Editor': 'ویراستار محتوا', 'Association Manager': 'دبیر / مدیر انجمن', 'Student Affairs Deputy': 'معاون دانشجویی و فرهنگی', 'Security Director': 'مدیر حراست' };
 
 // ISO -> value for <input type="datetime-local"> in local time
 export function toLocalInput(iso?: unknown) {

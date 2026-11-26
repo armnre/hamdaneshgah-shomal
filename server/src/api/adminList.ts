@@ -43,7 +43,7 @@ export default createEndpoint({
       const ids = rows.map((r) => r.member).filter(Boolean) as string[];
       if (ids.length) {
         const users = await zite.sql({ query: `SELECT "id", "email", "name" FROM "ziteUsers" WHERE "id" = ANY($1)`, params: [ids] });
-        rows = rows.map((r) => ({ ...r, email: users.rows.find((u) => u.id === r.member)?.email ?? '', userName: users.rows.find((u) => u.id === r.member)?.name ?? '' }));
+        rows = rows.map((r) => ({ ...r, email: users.rows.find((u) => u.id === r.member)?.email ?? '', userName: users.rows.find((u) => u.id === r.member)?.name ?? '', displayName: r.label && !String(r.label).includes('@') ? r.label : '' }));
       }
     }
     if (input.entity === 'audit') rows.sort((a, b) => String(b.loggedAt).localeCompare(String(a.loggedAt)));

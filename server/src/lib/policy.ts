@@ -1,14 +1,44 @@
 // Pure authorization/validation rules — no platform imports, so they are unit-testable.
-export type Role = 'Super Admin' | 'Associations Supervisor' | 'Content Editor' | 'Association Manager';
-export const ROLES = ['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager'] as const;
+export type Role = 'Super Admin' | 'Associations Supervisor' | 'Content Editor' | 'Association Manager' | 'Student Affairs Deputy' | 'Security Director';
+export const ROLES = ['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director'] as const;
 
 export const ROLE_ENTITIES: Record<Role, string[]> = {
-  'Super Admin': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'members', 'settings', 'messages', 'audit', 'years', 'associationYears', 'associationMajors', 'positions', 'terms', 'elections', 'candidates', 'voters'],
+  'Super Admin': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'members', 'settings', 'messages', 'audit', 'years', 'associationYears', 'associationMajors', 'positions', 'terms', 'elections', 'candidates', 'voters', 'proposals'],
   // مسئول انجمن‌ها: همه‌ی انجمن‌ها و محتوایشان، بدون انتخابات/واجدین/کاربران/تنظیمات/گزارش رخدادها
-  'Associations Supervisor': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'messages', 'associationYears', 'associationMajors', 'positions', 'terms'],
+  'Associations Supervisor': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'messages', 'associationYears', 'associationMajors', 'positions', 'terms', 'proposals'],
   'Content Editor': ['news', 'events', 'categories', 'media', 'messages'],
-  'Association Manager': ['associations', 'news', 'events', 'media'],
+  'Association Manager': ['associations', 'news', 'events', 'media', 'proposals'],
+  // معاونت دانشجویی و فرهنگی و مدیریت حراست: فقط کارتابل درخواست‌ها (تأیید نهایی / تأیید صلاحیت)
+  'Student Affairs Deputy': ['proposals'],
+  'Security Director': ['proposals'],
 };
+
+// ───────── Proposal workflow (فرم‌های رسمی دانشگاه) ─────────
+export const PROPOSAL_KINDS = ['seminar', 'course', 'exhibition', 'visit', 'camp'] as const;
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+export const PROPOSAL_STATUSES = ['Draft', 'Expert Review', 'Revision', 'Security Review', 'Deputy Review', 'Approved', 'Rejected'] as const;
+/** Which role acts on each review stage. Super Admin may act on any stage. */
+export const STAGE_ROLE: Record<string, Role> = {
+  'Expert Review': 'Associations Supervisor',
+  'Security Review': 'Security Director',
+  'Deputy Review': 'Student Affairs Deputy',
+};
+/** Camps (اردو) follow the camp regulation: no security stage in the official form. */
+export const needsSecurity = (kind: string) => kind !== 'camp';
+
+export function nextProposalStatus(kind: string, status: string, decision: 'approve' | 'return' | 'reject'): string | null {
+  if (!STAGE_ROLE[status]) return null;
+  if (decision === 'reject') return 'Rejected';
+  if (decision === 'return') return 'Revision';
+  if (status === 'Expert Review') return needsSecurity(kind) ? 'Security Review' : 'Deputy Review';
+  if (status === 'Security Review') return 'Deputy Review';
+  return 'Approved';
+}
+
+export const canReviewProposal = (role: Role | null | undefined, status: string) =>
+  !!role && !!STAGE_ROLE[status] && (role === 'Super Admin' || STAGE_ROLE[status] === role);
+
+export const proposalEditable = (status: string) => status === 'Draft' || status === 'Revision';
 
 export const canAccess = (role: Role | null | undefined, entity: string) =>
   !!role && (ROLE_ENTITIES[role] ?? []).includes(entity);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { createEndpoint, ZiteError } from 'zitejs/backend';
-import { zite } from 'zitejs/db';
+import { zite, query } from 'zitejs/db';
 import { requireAccess, audit, slugify, first } from '../lib/server';
 import { resolveMajor, canTransition, listsLocked, isSafeUrl, normalizeNationalId, normalizeStudentNumber, candidateApprovable } from '../lib/policy';
 import { hashNationalId, mappedMajors } from '../lib/voterHash';
@@ -20,7 +20,7 @@ const SCHEMAS = {
   events: z.object({ title: z.string().trim().min(3).max(250), slug: s(80), summary: s(600), body: s(50000), coverUrl: imgUrl, kind: z.enum(['Event', 'Conference', 'Course', 'Call']), startAt: z.string().min(1), endAt: z.string().optional().nullable(), location: s(250), registrationUrl: url, association: id, status, featured: z.boolean().default(false) }),
   categories: z.object({ name: z.string().trim().min(2).max(80), slug: s(80) }),
   media: z.object({ title: z.string().trim().min(2).max(200), fileUrl: httpUrl(true), altText: s(300), source: s(500), license: s(200) }),
-  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager']), association: id, active: z.boolean().default(true), password: z.string().max(200).optional().nullable() }),
+  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director']), displayName: z.string().trim().max(120).optional().nullable(), association: id, active: z.boolean().default(true), password: z.string().max(200).optional().nullable() }),
   settings: z.object({ key: z.string().trim().min(1).max(60), value: s(5000) }),
   messages: z.object({ status: z.enum(['New', 'Read', 'Closed']) }),
   years: z.object({ title: z.string().trim().regex(/^[۰-۹0-9]{4}-[۰-۹0-9]{4}$/, 'قالب سال'), status: z.enum(['Upcoming', 'Current', 'Archived']), sortOrder: z.number().int().optional().nullable() }),
@@ -222,7 +222,10 @@ export default createEndpoint({
       const dup = await zite.adminMembers.findOne({ filters: { member: u.id } });
       if (dup && dup.id !== input.id) throw new ZiteError({ code: 'BAD_REQUEST', message: 'dup', userFacingMessage: 'این کاربر قبلاً نقش دارد.' });
       delete data.email;
-      data.member = u.id; data.label = u.email;
+      const displayName = data.displayName ? String(data.displayName).trim() : '';
+      delete data.displayName;
+      if (displayName) await query(`UPDATE "ziteUsers" SET "name" = $2, updated_at = now() WHERE id = $1`, [u.id, displayName]);
+      data.member = u.id; data.label = displayName || u.email;
       if (data.role !== 'Association Manager') data.association = null;
     }
 

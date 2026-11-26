@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ExternalLink, FileEdit, Image, Newspaper, PenSquare, Users } from 'lucide-react';
+import { CalendarDays, ExternalLink, FileEdit, Image, Newspaper, PenSquare, Users, FileSignature, ListChecks } from 'lucide-react';
 import { adminList } from '../lib/api';
 import { Button } from '@project/components/ui/button';
 import { Skeleton } from '@project/components/ui/skeleton';
@@ -27,6 +27,8 @@ export default function SecretaryHome() {
   const actions = [
     { to: '/panel/news', l: 'نوشتن خبر یا اطلاعیه', d: 'اخبار انجمن در صفحه‌ی اخبار سایت و صفحه‌ی انجمن', i: Newspaper },
     { to: '/panel/events', l: 'ثبت رویداد، دوره یا فراخوان', d: 'کارگاه، همایش، دوره‌ی آموزشی و ثبت‌نام', i: CalendarDays },
+    { to: '/panel/proposals/new', l: 'ثبت فرم رسمی (همایش، دوره، اردو…)', d: 'پروپوزال همایش، دوره‌ی آموزشی، نمایشگاه، بازدید و درخواست مجوز اردو', i: FileSignature },
+    { to: '/panel/proposals', l: 'پیگیری درخواست‌ها', d: 'وضعیت تأیید کارشناس، حراست و معاونت دانشجویی', i: ListChecks },
     { to: '/panel/associations', l: 'ویرایش معرفی انجمن', d: 'لوگو، کاور، درباره‌ی انجمن، تلگرام و ایمیل', i: PenSquare },
     { to: '/panel/media', l: 'بارگذاری تصویر', d: 'تصاویر برای استفاده در اخبار و رویدادها', i: Image },
   ];
