@@ -20,7 +20,7 @@ const SCHEMAS = {
   events: z.object({ title: z.string().trim().min(3).max(250), slug: s(80), summary: s(600), body: s(50000), coverUrl: imgUrl, kind: z.enum(['Event', 'Conference', 'Course', 'Call']), startAt: z.string().min(1), endAt: z.string().optional().nullable(), location: s(250), registrationUrl: url, association: id, status, featured: z.boolean().default(false) }),
   categories: z.object({ name: z.string().trim().min(2).max(80), slug: s(80) }),
   media: z.object({ title: z.string().trim().min(2).max(200), fileUrl: httpUrl(true), altText: s(300), source: s(500), license: s(200) }),
-  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director']), displayName: z.string().trim().max(120).optional().nullable(), association: id, active: z.boolean().default(true), password: z.string().max(200).optional().nullable() }),
+  members: z.object({ email: z.string().trim().email(), role: z.enum(['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director', 'Group Manager', 'Faculty Dean', 'University President']), displayName: z.string().trim().max(120).optional().nullable(), association: id, faculty: id, phone: z.string().trim().regex(/^(\+98|0)?9\d{9}$/, 'شماره همراه معتبر نیست').optional().nullable().or(z.literal('')), active: z.boolean().default(true), password: z.string().max(200).optional().nullable() }),
   settings: z.object({ key: z.string().trim().min(1).max(60), value: s(5000) }),
   messages: z.object({ status: z.enum(['New', 'Read', 'Closed']) }),
   years: z.object({ title: z.string().trim().regex(/^[۰-۹0-9]{4}-[۰-۹0-9]{4}$/, 'قالب سال'), status: z.enum(['Upcoming', 'Current', 'Archived']), sortOrder: z.number().int().optional().nullable() }),
@@ -226,7 +226,9 @@ export default createEndpoint({
       delete data.displayName;
       if (displayName) await query(`UPDATE "ziteUsers" SET "name" = $2, updated_at = now() WHERE id = $1`, [u.id, displayName]);
       data.member = u.id; data.label = displayName || u.email;
-      if (data.role !== 'Association Manager') data.association = null;
+      if (['Group Manager', 'Faculty Dean'].includes(String(data.role)) && !data.faculty) throw new ZiteError({ code: 'BAD_REQUEST', message: 'faculty', userFacingMessage: 'برای مدیر گروه و رئیس دانشکده، دانشکده را انتخاب کنید.' });
+      if (!['Association Manager', 'Group Manager'].includes(String(data.role))) data.association = null;
+      if (!['Group Manager', 'Faculty Dean'].includes(String(data.role))) data.faculty = null;
     }
 
     if (input.entity in STRUCT) await STRUCT[input.entity as keyof typeof STRUCT](data, input.id);

@@ -8,7 +8,7 @@ import { Skeleton } from '@project/components/ui/skeleton';
 import { cn } from '@project/components/lib/utils';
 import { proposalList } from '../../lib/api';
 import { errMsg, faDate, faNum, ROLE_LABEL } from '../../lib/format';
-import { KINDS, STATUS, proposalNo, type PKind } from '../../lib/proposals';
+import { KINDS, STATUS, LEVEL_LABEL, STAGE_ROLE_LABEL, proposalNo, type PKind } from '../../lib/proposals';
 import { ErrorState } from '../../components/site/ui';
 import { useAccess } from '../AdminApp';
 import { useBase } from '../base';
@@ -32,7 +32,8 @@ export default function ProposalsPage() {
   const rows = useMemo(() => ((q.data?.rows ?? []) as Row[]).filter((r) =>
     (!kind || r.kind === kind) && (!status || r.status === status) &&
     (!search || `${r.title} ${r.associationName} ${r.number}`.includes(search.trim()))), [q.data, kind, status, search]);
-  const inboxLabel = access.role === 'Association Manager' ? 'پیش‌نویس‌ها و اصلاحی‌ها' : 'منتظر اقدام من';
+  const inboxLabel = access.role === 'Association Manager' ? 'پیش‌نویس‌ها و اصلاحی‌ها' : 'در انتظار تأیید من';
+  const wait = (h: unknown) => { const n = Number(h); if (!Number.isFinite(n) || n <= 0) return ''; return n < 24 ? `${Math.max(1, Math.round(n)).toLocaleString('fa-IR')} ساعت` : `${Math.floor(n / 24).toLocaleString('fa-IR')} روز`; };
 
   return (
     <div className="grid gap-6">
@@ -93,8 +94,13 @@ export default function ProposalsPage() {
                       <StatusBadge status={String(r.status)} />
                     </div>
                     <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {K?.label} · {r.associationName ?? '—'} · شماره {proposalNo(r.number)}{r.submittedAt ? ` · ارسال ${faDate(r.submittedAt)}` : ` · ویرایش ${faDate(r.updatedAt)}`}
+                      {K?.label} · {LEVEL_LABEL[String(r.level ?? 'university')]} · {r.associationName ?? '—'} · شماره {proposalNo(r.number)}{r.submittedAt ? ` · ارسال ${faDate(r.submittedAt)}` : ` · ویرایش ${faDate(r.updatedAt)}`}
                     </p>
+                    {r.waitingHours != null && !['Draft', 'Approved', 'Rejected'].includes(String(r.status)) && (
+                      <p className={cn('mt-1 text-xs', Number(r.waitingHours) > 48 ? 'font-semibold text-destructive' : 'text-muted-foreground')}>
+                        {r.status === 'Revision' ? 'نزد دبیر انجمن' : `در انتظار ${STAGE_ROLE_LABEL[String(r.status)] ?? ''}`} · {wait(r.waitingHours)}
+                      </p>
+                    )}
                   </div>
                   <ChevronLeft className="h-4 w-4 text-muted-foreground transition group-hover:-translate-x-1" />
                 </Link>

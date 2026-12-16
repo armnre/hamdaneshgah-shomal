@@ -18,7 +18,9 @@ import ProposalDocument from './ProposalDocument';
 import { StatusBadge } from './ProposalsPage';
 
 type Data = Record<string, unknown>;
-const STAGE_OF_STATUS: Record<string, string> = { Draft: 'Secretary', Revision: 'Secretary', 'Expert Review': 'Expert Review', 'Security Review': 'Security Review', 'Deputy Review': 'Deputy Review' };
+const STAGE_OF_STATUS: Record<string, string> = { Draft: 'Secretary', Revision: 'Secretary', 'Group Review': 'Group Review', 'Dean Review': 'Dean Review', 'Expert Review': 'Expert Review', 'Security Review': 'Security Review', 'Deputy Review': 'Deputy Review', 'President Review': 'President Review' };
+const isLegacy = (reviews: { stage: string }[]) => reviews.some((r) => r.stage === 'Expert Review');
+const waitText = (h: unknown) => { const n = Number(h); if (!Number.isFinite(n)) return ''; return n < 24 ? `${Math.round(n).toLocaleString('fa-IR')} ساعت` : `${Math.floor(n / 24).toLocaleString('fa-IR')} روز و ${Math.round(n % 24).toLocaleString('fa-IR')} ساعت`; };
 
 export default function ProposalDetail() {
   const { id } = useParams();
@@ -31,7 +33,7 @@ export default function ProposalDetail() {
 
   if (q.isLoading) return <div className="grid gap-4"><Skeleton className="h-28 rounded-3xl" /><Skeleton className="h-[600px] rounded-3xl" /></div>;
   if (q.isError) return <ErrorState text={errMsg(q.error)} onRetry={() => q.refetch()} />;
-  const { proposal: p, reviews, canEdit, canReview } = q.data as { proposal: Data; reviews: (Data & { stage: string; decision: string; created_at: string })[]; canEdit: boolean; canReview: boolean };
+  const { proposal: p, reviews, canEdit, canReview, waitingHours, notifications } = q.data as { proposal: Data; reviews: (Data & { stage: string; decision: string; created_at: string })[]; canEdit: boolean; canReview: boolean; waitingHours: number | null; notifications: Data[] };
   const kind = p.kind as PKind;
   const lastReturn = reviews.filter((r) => r.decision === 'return').at(-1);
 
@@ -51,13 +53,32 @@ export default function ProposalDetail() {
         </div>
       </header>
 
-      <Stepper kind={kind} status={String(p.status)} reviews={reviews} />
+      <Stepper kind={kind} level={String(p.level ?? 'university')} status={String(p.status)} reviews={reviews} />
+      {STAGE_OF_STATUS[String(p.status)] && STAGE_OF_STATUS[String(p.status)] !== 'Secretary' && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card px-4 py-3 text-sm print:hidden">
+          <Clock className="h-4 w-4 text-primary" />
+          <span>در انتظار <b>{STAGE_ROLE_LABEL[STAGE_OF_STATUS[String(p.status)]]}</b></span>
+          {waitingHours != null && <span className="text-muted-foreground">· مدت انتظار: {waitText(waitingHours)}</span>}
+          {Boolean(p.locked) && <span className="ms-auto rounded-full bg-muted px-2 py-0.5 text-xs">بایگانی و قفل‌شده</span>}
+        </div>
+      )}
+      {Boolean(p.locked) && !STAGE_OF_STATUS[String(p.status)] && <div className="rounded-2xl border bg-muted/40 px-4 py-3 text-sm print:hidden">این پرونده در بایگانی سال تحصیلی {String(p.academicYear ?? '')} قفل شده و قابل تغییر نیست.</div>}
       {p.status === 'Revision' && lastReturn && (
         <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm leading-7 text-orange-900 print:hidden"><b>بازگشت برای اصلاح توسط {STAGE_ROLE_LABEL[lastReturn.stage]}:</b> {String(lastReturn.note ?? '')}</div>
       )}
       {canReview && <ReviewPanel id={String(p.id)} kind={kind} stage={String(p.status)} />}
       <ProposalDocument p={p} reviews={reviews as never} />
       <History reviews={reviews} />
+      {notifications?.length > 0 && (
+        <section className="rounded-3xl border bg-card p-6 print:hidden">
+          <h2 className="font-bold">اعلان‌های ارسال‌شده</h2>
+          <ul className="mt-3 grid gap-1.5 text-sm">
+            {notifications.map((n, i) => (
+              <li key={i} className="flex flex-wrap gap-2"><span className="rounded bg-muted px-1.5 text-xs">{n.channel === 'sms' ? 'پیامک' : 'ایمیل'}</span><span>{String(n.recipientName ?? '')}</span><span dir="ltr" className="text-muted-foreground">{String(n.target)}</span><span className={n.status === 'sent' ? 'text-emerald-700' : n.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}>{n.status === 'sent' ? 'ارسال شد' : n.status === 'failed' ? 'ناموفق' : 'بدون سرویس'}</span><span className="text-xs text-muted-foreground">{faDate(n.created_at, true)}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <AlertDialog open={confirmDel} onOpenChange={setConfirmDel}>
         <AlertDialogContent>
@@ -69,8 +90,8 @@ export default function ProposalDetail() {
   );
 }
 
-function Stepper({ kind, status, reviews }: { kind: string; status: string; reviews: (Data & { stage: string; decision: string; created_at: string })[] }) {
-  const stages = stagesFor(kind);
+function Stepper({ kind, level, status, reviews }: { kind: string; level: string; status: string; reviews: (Data & { stage: string; decision: string; created_at: string })[] }) {
+  const stages = stagesFor(kind, level, isLegacy(reviews) || status === 'Expert Review');
   const current = STAGE_OF_STATUS[status];
   const idx = status === 'Approved' ? stages.length : stages.indexOf(current ?? '');
   return (
@@ -87,7 +108,8 @@ function Stepper({ kind, status, reviews }: { kind: string; status: string; revi
             </span>
             <span className="text-sm">
               <span className={cn('block font-semibold', !done && !active && 'text-muted-foreground')}>{STAGE_ROLE_LABEL[s]}</span>
-              <span className="block text-xs text-muted-foreground">{done && r ? faDate(r.created_at) : active ? (s === 'Secretary' ? 'در حال تکمیل' : 'در انتظار بررسی') : rejected ? 'رد شد' : '—'}</span>
+              {done && r && <span className="block text-xs font-medium">{String(r.actorName ?? '')}</span>}
+              <span className="block text-xs text-muted-foreground">{done && r ? faDate(r.created_at, true) : active ? (s === 'Secretary' ? 'در حال تکمیل' : 'در انتظار تأیید') : rejected ? 'رد شد' : '—'}</span>
             </span>
           </li>
         );
@@ -129,7 +151,7 @@ function ReviewPanel({ id, kind, stage }: { id: string; kind: PKind; stage: stri
       <div className="flex flex-wrap justify-end gap-2 border-t bg-muted/30 px-6 py-4">
         <Button variant="outline" className="text-destructive" onClick={() => act('reject')} disabled={m.isPending}><XCircle className="ms-1.5 h-4 w-4" />رد درخواست</Button>
         <Button variant="outline" onClick={() => act('return')} disabled={m.isPending}><Undo2 className="ms-1.5 h-4 w-4" />بازگشت برای اصلاح</Button>
-        <Button onClick={() => act('approve')} disabled={m.isPending}>{m.isPending ? <Loader2 className="ms-1.5 h-4 w-4 animate-spin" /> : <Check className="ms-1.5 h-4 w-4" />}{stage === 'Deputy Review' ? 'تأیید نهایی و صدور موافقت' : 'تأیید و ارسال به مرحله‌ی بعد'}</Button>
+        <Button onClick={() => act('approve')} disabled={m.isPending}>{m.isPending ? <Loader2 className="ms-1.5 h-4 w-4 animate-spin" /> : <Check className="ms-1.5 h-4 w-4" />}{'تأیید و امضای الکترونیکی'}</Button>
       </div>
     </section>
   );

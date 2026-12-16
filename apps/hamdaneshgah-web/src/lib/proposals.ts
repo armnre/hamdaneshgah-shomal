@@ -130,9 +130,12 @@ export const KINDS: Record<PKind, { label: string; formTitle: string; icon: Luci
 
 export const STATUS: Record<string, { label: string; tone: string }> = {
   Draft: { label: 'پیش‌نویس', tone: 'bg-muted text-muted-foreground border-border' },
+  'Group Review': { label: 'در انتظار مدیر گروه', tone: 'bg-amber-50 text-amber-800 border-amber-200' },
+  'Dean Review': { label: 'در انتظار رئیس دانشکده', tone: 'bg-yellow-50 text-yellow-800 border-yellow-200' },
   'Expert Review': { label: 'بررسی کارشناس انجمن‌ها', tone: 'bg-amber-50 text-amber-800 border-amber-200' },
+  'President Review': { label: 'در انتظار ریاست دانشگاه', tone: 'bg-violet-50 text-violet-800 border-violet-200' },
   Revision: { label: 'بازگشت برای اصلاح', tone: 'bg-orange-50 text-orange-800 border-orange-200' },
-  'Security Review': { label: 'بررسی حراست', tone: 'bg-sky-50 text-sky-800 border-sky-200' },
+  'Security Review': { label: 'در انتظار حراست', tone: 'bg-sky-50 text-sky-800 border-sky-200' },
   'Deputy Review': { label: 'تأیید معاونت دانشجویی', tone: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
   Approved: { label: 'تأیید نهایی شد', tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
   Rejected: { label: 'رد شد', tone: 'bg-red-50 text-red-800 border-red-200' },
@@ -140,16 +143,47 @@ export const STATUS: Record<string, { label: string; tone: string }> = {
 
 export const STAGE_ROLE_LABEL: Record<string, string> = {
   Secretary: 'دبیر انجمن',
+  'Group Review': 'مدیر گروه آموزشی',
+  'Dean Review': 'رئیس دانشکده',
   'Expert Review': 'کارشناس امور انجمن‌های علمی',
-  'Security Review': 'مدیر حراست دانشگاه',
+  'Security Review': 'حراست دانشگاه',
   'Deputy Review': 'معاون دانشجویی و فرهنگی',
+  'President Review': 'ریاست دانشگاه',
 };
 
-export const stagesFor = (kind: string) =>
-  ['Secretary', 'Expert Review', ...(kind === 'camp' ? [] : ['Security Review']), 'Deputy Review'];
+export const LEVEL_LABEL: Record<string, string> = { faculty: 'دانشکده‌ای', university: 'دانشگاهی', national: 'فرادانشگاهی' };
+
+/** Review stages by hosting level (mirrors server/src/lib/policy.ts). */
+export const chainFor = (level: string) =>
+  level === 'faculty' ? ['Group Review', 'Dean Review', 'Security Review']
+    : level === 'national' ? ['Group Review', 'Dean Review', 'Security Review', 'Deputy Review', 'President Review']
+      : ['Group Review', 'Dean Review', 'Security Review', 'Deputy Review'];
+
+/** Full stepper: secretary + review chain. Legacy proposals (submitted before the new chain) keep the expert stage. */
+export const stagesFor = (_kind: string, level = 'university', legacy = false) =>
+  ['Secretary', ...(legacy ? ['Expert Review', 'Security Review', 'Deputy Review'] : chainFor(level))];
+
+/** Fields the secretary fills for every kind: hosting level and requested budget. */
+export const LEVEL_FIELDS: PField[] = [
+  { name: 'level', label: 'سطح برگزاری (مطابق آیین‌نامه انجمن‌های علمی)', type: 'radio', options: ['دانشکده‌ای', 'دانشگاهی', 'فرادانشگاهی'], required: true, wide: true, hint: 'دانشکده‌ای: مجوز رئیس دانشکده · دانشگاهی: مجوز معاونت دانشجویی و فرهنگی · فرادانشگاهی: مجوز ریاست دانشگاه' },
+  { name: 'budget', label: 'مبلغ حمایت درخواستی از دانشگاه', type: 'money', suffix: 'ریال' },
+];
 
 /** Fields each reviewer completes — mirrors the reviewer boxes of the paper forms. */
 export function reviewFields(stage: string, kind: string): PField[] {
+  if (stage === 'Group Review') return [
+    { name: 'department', label: 'گروه آموزشی', type: 'text', required: true },
+    { name: 'importance', label: kind === 'camp' ? 'نظر گروه / ضرورت برگزاری' : 'اهداف، اهمیت و ضرورت علمی برگزاری', type: 'textarea', wide: true, required: true },
+    ...(kind === 'seminar' || kind === 'course' ? [{ name: 'approvedFee', label: kind === 'course' ? 'مبلغ پیشنهادی حق‌التدریس (به ازای هر ساعت)' : 'مبلغ پیشنهادی حق‌الزحمه‌ی سخنران', type: 'money', suffix: 'ریال' } as PField] : []),
+  ];
+  if (stage === 'Dean Review') return [
+    { name: 'approvedPlace', label: kind === 'course' || kind === 'exhibition' ? 'شماره کلاس / سالن مصوب' : 'مکان مصوب', type: 'text' },
+    { name: 'approvedTime', label: 'زمان مصوب برگزاری', type: 'text' },
+    { name: 'facultyShare', label: 'سهم دانشکده از هزینه‌ها', type: 'money', suffix: 'ریال' },
+  ];
+  if (stage === 'President Review') return [
+    { name: 'externalPartners', label: 'نهادهای همکار / مجوزهای بیرونی', type: 'textarea', wide: true },
+  ];
   if (stage === 'Expert Review') {
     const common: PField[] = [
       { name: 'groupManager', label: 'نام مدیر گروه / مرکز تأییدکننده', type: 'text', hint: 'طبق امضای مدیر گروه روی نسخه‌ی کاغذی' },
@@ -176,13 +210,19 @@ export function reviewFields(stage: string, kind: string): PField[] {
     { name: 'clearance', label: kind === 'seminar' || kind === 'course' ? 'صلاحیت عمومی سخنران / مدرس' : 'برگزاری برنامه از نظر حراست', type: 'radio', options: ['مورد تأیید است', 'با شرایط مورد تأیید است'], required: true, wide: true },
   ];
   if (stage === 'Deputy Review') {
-    const f: PField[] = [];
+    const f: PField[] = [{ name: 'quality', label: 'ارزیابی کیفیت برنامه (برای رتبه‌بندی ترمی)', type: 'select', options: ['5', '4', '3', '2', '1'], hint: '۵ = عالی · ۱ = ضعیف' }];
     if (kind === 'seminar' || kind === 'course') f.push({ name: 'finalFee', label: kind === 'course' ? 'حق‌التدریس مصوب (به ازای هر ساعت)' : 'حق‌الزحمه‌ی مصوب (به ازای هر ساعت)', type: 'money', suffix: 'ریال' });
     if (kind === 'seminar' || kind === 'course') f.push({ name: 'studentShare', label: 'سهم دانشجویان شرکت‌کننده', type: 'number', suffix: 'درصد' });
     f.push({ name: 'universityShare', label: kind === 'camp' ? 'سهم دانشگاه از هزینه‌ها' : 'سهم دانشگاه در پرداخت هزینه‌ها', type: 'number', suffix: 'درصد' });
     return f;
   }
   return [];
+}
+
+// Every kind's secretary section starts with the hosting level and requested budget.
+for (const def of Object.values(KINDS)) {
+  const sec = def.sections.find((s) => s.key === 'secretary') ?? def.sections[0];
+  if (sec && !sec.fields.some((f) => f.name === 'level')) sec.fields.unshift(...LEVEL_FIELDS);
 }
 
 export const faDigits = (v: unknown) => String(v ?? '').replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);

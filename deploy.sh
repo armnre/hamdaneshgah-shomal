@@ -30,4 +30,5 @@ fi
 
 # Tell Passenger to restart the app
 mkdir -p server/tmp && touch server/tmp/restart.txt
+curl -fsS "http://127.0.0.1:${PORT:-3000}/healthz" >/dev/null 2>&1 && echo "✓ health check passed" || echo "… app is restarting (Passenger)"
 echo "✓ deployed"

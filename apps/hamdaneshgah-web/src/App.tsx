@@ -29,6 +29,16 @@ const MessagesPage = lazy(() => import('./admin/OtherPages').then((m) => ({ defa
 const ProposalsPage = lazy(() => import('./admin/proposals/ProposalsPage'));
 const ProposalForm = lazy(() => import('./admin/proposals/ProposalForm'));
 const ProposalDetail = lazy(() => import('./admin/proposals/ProposalDetail'));
+const ActivityReports = lazy(() => import('./admin/governance/ActivityReports'));
+const ArchivePage = lazy(() => import('./admin/governance/ArchivePage'));
+const DecreesPage = lazy(() => import('./admin/governance/DecreesPage'));
+const DecreeDetail = lazy(() => import('./admin/governance/DecreeDetail'));
+const AdvisorsPage = lazy(() => import('./admin/governance/AdvisorsPage'));
+const AssocReportsPage = lazy(() => import('./admin/governance/AssocReportsPage'));
+const CertificatesPage = lazy(() => import('./admin/governance/CertificatesPage'));
+const RankingPage = lazy(() => import('./admin/governance/RankingPage'));
+const HarekatDossier = lazy(() => import('./admin/governance/HarekatDossier'));
+const VerifyDocument = lazy(() => import('./pages/VerifyDocument'));
 const SettingsPage = lazy(() => import('./admin/OtherPages').then((m) => ({ default: m.SettingsPage })));
 const Loading = () => <div className="flex min-h-screen items-center justify-center text-muted-foreground" role="status">در حال بارگذاری…</div>;
 
@@ -61,6 +71,7 @@ export default function App() {
             <Route path="/elections" element={<ElectionsList />} />
             <Route path="/elections/:slug" element={<ElectionDetail />} />
             <Route path="/vote" element={<VotePage />} />
+            <Route path="/verify/:code" element={<VerifyDocument />} />
             <Route path="*" element={<NotFound />} />
           </Route>
           <Route path="/admin/login" element={<AdminLogin />} />
@@ -74,6 +85,11 @@ export default function App() {
             <Route path="proposals/new" element={<ProposalForm />} />
             <Route path="proposals/:id" element={<ProposalDetail />} />
             <Route path="proposals/:id/edit" element={<ProposalForm />} />
+            <Route path="decrees" element={<DecreesPage />} />
+            <Route path="decrees/:id" element={<DecreeDetail />} />
+            <Route path="advisors" element={<AdvisorsPage />} />
+            <Route path="assoc-reports" element={<AssocReportsPage />} />
+            <Route path="certificates" element={<CertificatesPage />} />
             <Route path=":entity" element={<ResourcePage />} />
           </Route>
           <Route path="/admin" element={<AdminApp />}>
@@ -88,6 +104,15 @@ export default function App() {
             <Route path="voter-import" element={<VoterImport />} />
             <Route path="tally" element={<ElectionTally />} />
             <Route path="reports" element={<ElectionReports />} />
+            <Route path="activity-reports" element={<ActivityReports />} />
+            <Route path="archive" element={<ArchivePage />} />
+            <Route path="decrees" element={<DecreesPage />} />
+            <Route path="decrees/:id" element={<DecreeDetail />} />
+            <Route path="advisors" element={<AdvisorsPage />} />
+            <Route path="assoc-reports" element={<AssocReportsPage />} />
+            <Route path="certificates" element={<CertificatesPage />} />
+            <Route path="ranking" element={<RankingPage />} />
+            <Route path="harekat" element={<HarekatDossier />} />
             <Route path=":entity" element={<ResourcePage />} />
           </Route>
         </Routes>

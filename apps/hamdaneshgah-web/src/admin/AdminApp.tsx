@@ -1,7 +1,7 @@
 import { createContext, useContext, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart, FileSignature } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart, FileSignature, PieChart, Archive, Stamp, GraduationCap, ClipboardList, Award, Trophy, Medal } from 'lucide-react';
 import { useAuth, logout } from '../lib/auth';
 import { getMyAccess, claimSuperAdmin, adminOptions, GetMyAccessOutputType } from '../lib/api';
 import { Button } from '@project/components/ui/button';
@@ -24,6 +24,14 @@ export function useOptions() {
 const NAV = [
   { to: '', label: 'داشبورد', icon: LayoutDashboard, entity: null },
   { to: '/proposals', label: 'فرم‌ها و درخواست‌ها', icon: FileSignature, entity: 'proposals' },
+  { to: '/activity-reports', label: 'گزارش فعالیت‌ها', icon: PieChart, entity: 'activityReports' },
+  { to: '/decrees', label: 'احکام مسئولیت', icon: Stamp, entity: 'decrees' },
+  { to: '/advisors', label: 'استادان مشاور', icon: GraduationCap, entity: 'advisors' },
+  { to: '/assoc-reports', label: 'گزارش عملکرد و مالی', icon: ClipboardList, entity: 'assocReports' },
+  { to: '/certificates', label: 'گواهی‌ها (ماده ۳۱)', icon: Award, entity: 'certificates' },
+  { to: '/ranking', label: 'رتبه‌بندی ترمی', icon: Trophy, entity: 'ranking' },
+  { to: '/harekat', label: 'پرونده جشنواره حرکت', icon: Medal, entity: 'archive' },
+  { to: '/archive', label: 'بایگانی سالانه', icon: Archive, entity: 'archive' },
   { to: '/news', label: 'اخبار', icon: Newspaper, entity: 'news' },
   { to: '/events', label: 'رویدادها و دوره‌ها', icon: CalendarDays, entity: 'events' },
   { to: '/associations', label: 'انجمن‌ها', icon: Users, entity: 'associations' },

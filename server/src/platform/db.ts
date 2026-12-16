@@ -15,7 +15,7 @@ const SCHEMA: Record<string, Record<string, Kind>> = {
   News: { title: 'text', slug: 'text', excerpt: 'text', body: 'text', coverUrl: 'text', category: 'link', association: 'link', status: 'text', publishAt: 'ts', featured: 'bool', isAnnouncement: 'bool' },
   Events: { title: 'text', slug: 'text', summary: 'text', body: 'text', coverUrl: 'text', kind: 'text', startAt: 'ts', endAt: 'ts', location: 'text', registrationUrl: 'text', association: 'link', status: 'text', featured: 'bool' },
   MediaAssets: { title: 'text', fileUrl: 'text', altText: 'text', source: 'text', license: 'text', uploadedAt: 'auto' },
-  AdminMembers: { label: 'text', member: 'link', role: 'text', association: 'link', active: 'bool' },
+  AdminMembers: { label: 'text', member: 'link', role: 'text', association: 'link', faculty: 'link', phone: 'text', active: 'bool' },
   AuditLogs: { action: 'text', entity: 'text', entityId: 'text', details: 'text', actor: 'link', actorEmail: 'text', loggedAt: 'auto' },
   SiteSettings: { key: 'text', value: 'text' },
   AcademicYears: { title: 'text', status: 'text', startDate: 'ts', endDate: 'ts', sortOrder: 'num' },

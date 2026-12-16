@@ -5,7 +5,7 @@ import { ZiteError } from 'zitejs/backend';
 import { ROLE_ENTITIES, slugify, type Role } from './policy';
 export { ROLE_ENTITIES, slugify };
 export type { Role };
-export type Access = { memberId: string; role: Role; associationId: string | null };
+export type Access = { memberId: string; role: Role; associationId: string | null; facultyId: string | null };
 
 export const first = (v: string | string[] | undefined | null) =>
   Array.isArray(v) ? v[0] ?? null : v ?? null;
@@ -15,7 +15,7 @@ export const many = (v: string | string[] | undefined | null) =>
 export async function getAccess(userId: string): Promise<Access | null> {
   const m = await zite.adminMembers.findOne({ filters: { member: userId, active: true } });
   if (!m || !m.role) return null;
-  return { memberId: m.id, role: m.role as Role, associationId: first(m.association) };
+  return { memberId: m.id, role: m.role as Role, associationId: first(m.association), facultyId: first((m as { faculty?: string[] }).faculty) };
 }
 
 export async function requireAccess(

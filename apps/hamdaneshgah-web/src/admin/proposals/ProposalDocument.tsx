@@ -1,7 +1,7 @@
 import { FileText, BadgeCheck, XCircle, Undo2 } from 'lucide-react';
 import { LogoMark } from '../../components/site/Logo';
 import { faDate } from '../../lib/format';
-import { KINDS, STAGE_ROLE_LABEL, faDigits, money, proposalNo, reviewFields, type PField, type PKind } from '../../lib/proposals';
+import { KINDS, STAGE_ROLE_LABEL, LEVEL_LABEL, chainFor, faDigits, money, proposalNo, reviewFields, type PField, type PKind } from '../../lib/proposals';
 
 type Data = Record<string, unknown>;
 
@@ -84,13 +84,15 @@ export default function ProposalDocument({ p, reviews }: { p: Data; reviews: Rev
   const data = (p.data as Data) ?? {};
   const submit = reviews.filter((r) => r.decision === 'submit').at(-1);
   const lastFor = (stage: string) => reviews.filter((r) => r.stage === stage && r.decision !== 'submit').at(-1);
-  const stages = ['Expert Review', ...(kind === 'camp' ? [] : ['Security Review']), 'Deputy Review'];
+  const legacy = reviews.some((r) => r.stage === 'Expert Review');
+  const stages = legacy ? ['Expert Review', 'Security Review', 'Deputy Review'] : chainFor(String(p.level ?? 'university'));
   return (
     <article className="grid gap-4 rounded-3xl border bg-card p-4 sm:p-8 print:rounded-none print:border-0 print:p-0" dir="rtl">
       <header className="grid grid-cols-[1fr_auto] items-stretch overflow-hidden rounded-xl border-2 border-foreground/15 sm:grid-cols-[180px_1fr_180px] print:grid-cols-[160px_1fr_160px] print:border-foreground/60">
         <div className="hidden flex-col justify-center gap-2 border-e-2 border-foreground/15 p-3 text-xs sm:flex print:flex print:border-foreground/60">
           <p>شماره‌ی ثبت: <b>{p.number ? proposalNo(p.number) : '—'}</b></p>
           <p>تاریخ ثبت: <b>{p.submittedAt ? faDate(p.submittedAt) : '—'}</b></p>
+          <p>سطح برگزاری: <b>{LEVEL_LABEL[String(p.level ?? 'university')]}</b></p>
         </div>
         <div className="flex items-center justify-center bg-muted/50 p-4 text-center"><h2 className="text-lg font-black sm:text-xl">{def.formTitle}</h2></div>
         <div className="flex items-center gap-2 border-s-2 border-foreground/15 p-3 text-[11px] leading-5 print:border-foreground/60">
@@ -118,7 +120,7 @@ export default function ProposalDocument({ p, reviews }: { p: Data; reviews: Rev
             {st === 'Deputy Review' && <p className="mb-2 font-bold">مدیر مرکز رباتیک و انجمن‌های علمی</p>}
             {fields.length > 0 && <Fields fields={fields} data={(r?.data as Data) ?? {}} />}
             {r?.note && <p className="mt-3 whitespace-pre-line"><span className="text-muted-foreground">نظر / توضیحات: </span>{String(r.note)}</p>}
-            {r?.decision === 'approve' && st === 'Deputy Review' && <p className="mt-3 font-semibold">با برگزاری «{String(p.title)}» موافقت می‌گردد.</p>}
+            {r?.decision === 'approve' && st === stages[stages.length - 1] && <p className="mt-3 font-semibold">با برگزاری «{String(p.title)}» موافقت می‌گردد.</p>}
             {!r && <p className="text-muted-foreground">{fields.length ? '' : 'در انتظار بررسی'}</p>}
           </Box>
         );

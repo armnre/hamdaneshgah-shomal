@@ -1,42 +1,33 @@
 // Pure authorization/validation rules — no platform imports, so they are unit-testable.
-export type Role = 'Super Admin' | 'Associations Supervisor' | 'Content Editor' | 'Association Manager' | 'Student Affairs Deputy' | 'Security Director';
-export const ROLES = ['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director'] as const;
+export type Role = 'Super Admin' | 'Associations Supervisor' | 'Content Editor' | 'Association Manager' | 'Student Affairs Deputy' | 'Security Director' | 'Group Manager' | 'Faculty Dean' | 'University President';
+export const ROLES = ['Super Admin', 'Associations Supervisor', 'Content Editor', 'Association Manager', 'Student Affairs Deputy', 'Security Director', 'Group Manager', 'Faculty Dean', 'University President'] as const;
 
 export const ROLE_ENTITIES: Record<Role, string[]> = {
-  'Super Admin': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'members', 'settings', 'messages', 'audit', 'years', 'associationYears', 'associationMajors', 'positions', 'terms', 'elections', 'candidates', 'voters', 'proposals'],
+  'Super Admin': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'members', 'settings', 'messages', 'audit', 'years', 'associationYears', 'associationMajors', 'positions', 'terms', 'elections', 'candidates', 'voters', 'proposals', 'activityReports', 'archive', 'decrees', 'advisors', 'assocReports', 'certificates', 'ranking'],
   // مسئول انجمن‌ها: همه‌ی انجمن‌ها و محتوایشان، بدون انتخابات/واجدین/کاربران/تنظیمات/گزارش رخدادها
-  'Associations Supervisor': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'messages', 'associationYears', 'associationMajors', 'positions', 'terms', 'proposals'],
+  'Associations Supervisor': ['associations', 'faculties', 'majors', 'news', 'events', 'categories', 'media', 'messages', 'associationYears', 'associationMajors', 'positions', 'terms', 'proposals', 'activityReports', 'archive', 'decrees', 'advisors', 'assocReports', 'certificates', 'ranking'],
   'Content Editor': ['news', 'events', 'categories', 'media', 'messages'],
-  'Association Manager': ['associations', 'news', 'events', 'media', 'proposals'],
+  'Association Manager': ['associations', 'news', 'events', 'media', 'proposals', 'decrees', 'advisors', 'assocReports', 'certificates'],
   // معاونت دانشجویی و فرهنگی و مدیریت حراست: فقط کارتابل درخواست‌ها (تأیید نهایی / تأیید صلاحیت)
-  'Student Affairs Deputy': ['proposals'],
-  'Security Director': ['proposals'],
+  'Student Affairs Deputy': ['proposals', 'activityReports', 'archive', 'decrees', 'advisors', 'assocReports', 'certificates', 'ranking'],
+  'Security Director': ['proposals', 'activityReports'],
+  // مدیر گروه و رئیس دانشکده: کارتابل تأیید + گزارش و رتبه‌بندی دانشکده‌ی خود
+  'Group Manager': ['proposals', 'activityReports', 'ranking'],
+  'Faculty Dean': ['proposals', 'activityReports', 'ranking'],
+  'University President': ['proposals', 'activityReports', 'archive', 'ranking'],
 };
 
 // ───────── Proposal workflow (فرم‌های رسمی دانشگاه) ─────────
 export const PROPOSAL_KINDS = ['seminar', 'course', 'exhibition', 'visit', 'camp'] as const;
 export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
-export const PROPOSAL_STATUSES = ['Draft', 'Expert Review', 'Revision', 'Security Review', 'Deputy Review', 'Approved', 'Rejected'] as const;
-/** Which role acts on each review stage. Super Admin may act on any stage. */
-export const STAGE_ROLE: Record<string, Role> = {
-  'Expert Review': 'Associations Supervisor',
-  'Security Review': 'Security Director',
-  'Deputy Review': 'Student Affairs Deputy',
-};
-/** Camps (اردو) follow the camp regulation: no security stage in the official form. */
-export const needsSecurity = (kind: string) => kind !== 'camp';
+export const PROPOSAL_STATUSES = ['Draft', 'Group Review', 'Dean Review', 'Expert Review', 'Security Review', 'Deputy Review', 'President Review', 'Revision', 'Approved', 'Rejected'] as const;
+// The chain itself (group manager ← dean ← security ← deputy, by hosting level) is defined at the end of this file.
 
-export function nextProposalStatus(kind: string, status: string, decision: 'approve' | 'return' | 'reject'): string | null {
-  if (!STAGE_ROLE[status]) return null;
-  if (decision === 'reject') return 'Rejected';
-  if (decision === 'return') return 'Revision';
-  if (status === 'Expert Review') return needsSecurity(kind) ? 'Security Review' : 'Deputy Review';
-  if (status === 'Security Review') return 'Deputy Review';
-  return 'Approved';
-}
+/** Next status for a decision. `level` is the hosting level (faculty | university | national). */
+export const nextProposalStatus = (level: string, status: string, decision: 'approve' | 'return' | 'reject') =>
+  nextStatus(level, status, decision);
 
-export const canReviewProposal = (role: Role | null | undefined, status: string) =>
-  !!role && !!STAGE_ROLE[status] && (role === 'Super Admin' || STAGE_ROLE[status] === role);
+export const canReviewProposal = (role: Role | null | undefined, status: string) => roleMayActOn(role, status);
 
 export const proposalEditable = (status: string) => status === 'Draft' || status === 'Revision';
 
@@ -234,3 +225,162 @@ export function secureShuffle<T>(items: readonly T[]): T[] {
 
 /** Stages in which official results are public (results are never shown before publication). */
 export const RESULT_STAGES = ['Results Published', 'Archived'] as const;
+
+// Approval chain rules (pure, unit-testable — no platform imports).
+// Chain per the Student & Cultural Deputy's directive and the Ministry's student scientific association bylaw:
+//   دبیر انجمن ← مدیر گروه ← رئیس دانشکده ← حراست ← معاونت (← ریاست دانشگاه برای برنامه‌های فرادانشگاهی)
+// for all five activity kinds (seminar, course, exhibition, visit, camp). The hosting level decides the last approver.
+
+export const LEVELS = ['faculty', 'university', 'national'] as const;
+export type Level = (typeof LEVELS)[number];
+export const LEVEL_LABEL: Record<Level, string> = { faculty: 'دانشکده‌ای', university: 'دانشگاهی', national: 'فرادانشگاهی' };
+
+/** Accepts the stored code or the Persian label the form shows. */
+export function parseLevel(v: unknown): Level | null {
+  const s = String(v ?? '').trim();
+  if ((LEVELS as readonly string[]).includes(s)) return s as Level;
+  const hit = (Object.entries(LEVEL_LABEL) as [Level, string][]).find(([, l]) => l === s);
+  return hit ? hit[0] : null;
+}
+
+export type Stage = 'Group Review' | 'Dean Review' | 'Expert Review' | 'Security Review' | 'Deputy Review' | 'President Review';
+
+/** Who acts on each stage. Super Admin may act on any stage. */
+export const STAGE_ROLE: Record<Stage, Role> = {
+  'Group Review': 'Group Manager',
+  'Dean Review': 'Faculty Dean',
+  'Expert Review': 'Associations Supervisor', // legacy stage, kept for proposals submitted before migration 0024
+  'Security Review': 'Security Director',
+  'Deputy Review': 'Student Affairs Deputy',
+  'President Review': 'University President',
+};
+
+export const STAGE_LABEL: Record<string, string> = {
+  Secretary: 'دبیر انجمن',
+  'Group Review': 'مدیر گروه آموزشی',
+  'Dean Review': 'رئیس دانشکده',
+  'Expert Review': 'کارشناس امور انجمن‌های علمی',
+  'Security Review': 'حراست دانشگاه',
+  'Deputy Review': 'معاون دانشجویی و فرهنگی',
+  'President Review': 'ریاست دانشگاه',
+};
+
+/**
+ * Review stages for a hosting level.
+ * - دانشکده‌ای: مدیر گروه ← رئیس دانشکده ← حراست (مجوز در سطح دانشکده صادر می‌شود)
+ * - دانشگاهی: مدیر گروه ← رئیس دانشکده ← حراست ← معاونت
+ * - فرادانشگاهی: … ← معاونت ← ریاست دانشگاه
+ */
+export function chainFor(level: string): Stage[] {
+  const base: Stage[] = ['Group Review', 'Dean Review', 'Security Review'];
+  if (level === 'faculty') return base;
+  if (level === 'national') return [...base, 'Deputy Review', 'President Review'];
+  return [...base, 'Deputy Review'];
+}
+
+export const isStage = (s: string): s is Stage => s in STAGE_ROLE;
+
+/** First stage after the secretary submits. */
+export const firstStage = (level: string): Stage => chainFor(level)[0];
+
+/** Next status after a decision. Legacy 'Expert Review' continues into the new chain at security. */
+export function nextStatus(level: string, status: string, decision: 'approve' | 'return' | 'reject'): string | null {
+  if (!isStage(status)) return null;
+  if (decision === 'reject') return 'Rejected';
+  if (decision === 'return') return 'Revision';
+  if (status === 'Expert Review') return 'Security Review';
+  const chain = chainFor(level);
+  const i = chain.indexOf(status);
+  if (i < 0) return null;
+  return chain[i + 1] ?? 'Approved';
+}
+
+export const roleMayActOn = (role: Role | null | undefined, status: string) =>
+  !!role && isStage(status) && (role === 'Super Admin' || STAGE_ROLE[status] === role);
+
+/** Stages a role acts on (for "pending my approval"). */
+export const stagesOfRole = (role: Role): Stage[] =>
+  (Object.keys(STAGE_ROLE) as Stage[]).filter((s) => role === 'Super Admin' || STAGE_ROLE[s] === role);
+
+/** Group managers / deans act only inside their own faculty (and a group manager bound to an association, only on it). */
+export function inScope(
+  approver: { role: Role; facultyId: string | null; associationId: string | null },
+  p: { facultyId: string | null; associationId: string | null },
+) {
+  if (approver.role === 'Group Manager') {
+    if (approver.associationId) return approver.associationId === p.associationId;
+    return !!approver.facultyId && approver.facultyId === p.facultyId;
+  }
+  if (approver.role === 'Faculty Dean') return !!approver.facultyId && approver.facultyId === p.facultyId;
+  return true;
+}
+
+/** Hours between two instants, one decimal. */
+export const hoursBetween = (from: unknown, to: Date) => {
+  const t = new Date(String(from ?? '')).getTime();
+  return Number.isFinite(t) ? Math.max(0, Math.round(((to.getTime() - t) / 36e5) * 10) / 10) : null;
+};
+
+// ───────── Academic calendar (Iranian academic year starts 1 Mehr) ─────────
+function jalaliParts(d: Date) {
+  const parts = new Intl.DateTimeFormat('en-u-ca-persian', { timeZone: 'Asia/Tehran', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(d);
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value.replace(/\D/g, ''));
+  return { y: n('year'), m: n('month'), d: n('day') };
+}
+
+/** e.g. 2025-10-01 → "1404-1405". */
+export function academicYearOf(d: Date) {
+  const { y, m } = jalaliParts(d);
+  const start = m >= 7 ? y : y - 1;
+  return `${start}-${start + 1}`;
+}
+
+/** Term of a date: 1 = Mehr–Dey, 2 = Bahman–Khordad, summer counts toward term 2. */
+export function termOf(d: Date): '1' | '2' {
+  const { m } = jalaliParts(d);
+  return m >= 7 && m <= 10 ? '1' : '2';
+}
+
+/** Years strictly before the current one may be locked automatically. */
+export function yearsToAutoLock(existing: string[], now: Date) {
+  const current = academicYearOf(now);
+  return existing.filter((y) => /^\d{4}-\d{4}$/.test(y) && y < current);
+}
+
+// ───────── Term ranking (شاخص‌های رتبه‌بندی) ─────────
+export type RankingInput = {
+  approvedCount: number;
+  qualityAvg: number; // 0–5, from deputy/supervisor rating on approved activities (default 3)
+  levelPoints: number; // Σ faculty=1, university=2, national=3
+  documented: number; // approved activities with report/attachments
+  publications: number;
+  entrepreneurship: number;
+  onTimeRatio: number; // 0–1, share of proposals submitted ≥ 7 days before start
+};
+export const RANKING_WEIGHTS = { count: 25, quality: 20, level: 15, documentation: 15, publication: 10, entrepreneurship: 10, deadlines: 5 } as const;
+
+/** 0–100 score. Count-like indices are normalised against the best association of the term. */
+export function rankingScore(x: RankingInput, max: { approvedCount: number; levelPoints: number; documented: number; publications: number; entrepreneurship: number }) {
+  const r = (v: number, m: number) => (m > 0 ? Math.min(1, v / m) : 0);
+  const parts = {
+    count: r(x.approvedCount, max.approvedCount) * RANKING_WEIGHTS.count,
+    quality: Math.min(1, Math.max(0, x.qualityAvg / 5)) * RANKING_WEIGHTS.quality,
+    level: r(x.levelPoints, max.levelPoints) * RANKING_WEIGHTS.level,
+    documentation: r(x.documented, max.documented) * RANKING_WEIGHTS.documentation,
+    publication: r(x.publications, max.publications) * RANKING_WEIGHTS.publication,
+    entrepreneurship: r(x.entrepreneurship, max.entrepreneurship) * RANKING_WEIGHTS.entrepreneurship,
+    deadlines: Math.min(1, Math.max(0, x.onTimeRatio)) * RANKING_WEIGHTS.deadlines,
+  };
+  const total = Math.round(Object.values(parts).reduce((a, b) => a + b, 0) * 10) / 10;
+  return { parts, total };
+}
+
+/** Article 31: certificates only after the association's performance report for that year is accepted. */
+export const certificateAllowed = (reportStatus: string | null | undefined) => reportStatus === 'Accepted';
+
+/** Advisor decree is one year; warn 30 days before it ends. */
+export const advisorNeedsRenewal = (endDate: unknown, now: Date, days = 30) => {
+  const e = new Date(String(endDate ?? '')).getTime();
+  return Number.isFinite(e) && e - now.getTime() <= days * 864e5;
+};
+

@@ -4,6 +4,9 @@ import { query } from 'zitejs/db';
 import { audit } from '../lib/server';
 import { actorName, fail, loadProposal, requireProposalAccess } from '../lib/proposals';
 import { PROPOSAL_KINDS, proposalEditable } from '../lib/policy';
+import { parseLevel, academicYearOf, firstStage } from '../lib/policy';
+import { toAsciiDigits } from '../lib/policy';
+import { notifyStage } from '../lib/notify';
 
 export default createEndpoint({
   description: 'Creates or updates a proposal draft, optionally submitting it for review',
@@ -29,7 +32,13 @@ export default createEndpoint({
       if (input.data?.confirm !== true) fail('تأیید صحت مطالب توسط دبیر انجمن الزامی است.');
       if (input.kind === 'camp' && input.data?.commitment !== true) fail('تعهد به رعایت آیین‌نامه‌ی اردوهای دانشجویی الزامی است.');
     }
-    const status = input.submit ? 'Expert Review' : undefined;
+    const level = parseLevel(input.data?.level);
+    if (input.submit && !level) fail('سطح برگزاری برنامه (دانشکده‌ای، دانشگاهی یا فرادانشگاهی) را انتخاب کنید.');
+    const budget = Number(toAsciiDigits(String(input.data?.budget ?? '0'))) || 0;
+    const fac = await query(`SELECT "faculty"->>0 AS f FROM "Associations" WHERE id = $1`, [associationId]);
+    const facultyId = (fac[0]?.f as string | undefined) ?? null;
+    const year = academicYearOf(new Date());
+    const status = input.submit ? firstStage(level ?? 'university') : undefined;
     let id = input.id;
     if (id) {
       const p = await loadProposal(id, access);
@@ -45,6 +54,8 @@ export default createEndpoint({
         [input.kind, input.title || 'بدون عنوان', associationId, json, status ?? 'Draft', context.user.id, context.user.email]);
       id = String(r[0].id);
     }
+    await query(`UPDATE "Proposals" SET "level" = $2, "facultyId" = $3, "academicYear" = COALESCE("academicYear", $4), "budget" = $5,
+        "stageEnteredAt" = CASE WHEN $6 THEN now() ELSE "stageEnteredAt" END WHERE id = $1`, [id, level ?? 'university', facultyId, year, budget, input.submit]);
     if (input.submit) {
       await query(
         `INSERT INTO "ProposalReviews" ("proposalId", "stage", "decision", "actorId", "actorEmail", "actorName", "actorRole")
@@ -52,6 +63,7 @@ export default createEndpoint({
         [id, context.user.id, context.user.email, await actorName(context.user.id, context.user.email), access.role]);
     }
     await audit(context.user, input.submit ? 'submit' : input.id ? 'update' : 'create', 'proposals', id!, `${input.kind}: ${input.title}`);
+    if (input.submit) await notifyStage(id!).catch((e) => console.error('[notify]', e instanceof Error ? e.message : e));
     return { id };
   },
 });

@@ -7,6 +7,7 @@ import { resolve } from 'node:path';
 import { handleApi } from './platform/http';
 import { closeDb, query } from './platform/db';
 import { syncAllDue } from './lib/electionClock';
+import { runDailyJobs } from './lib/jobs';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -84,9 +85,22 @@ const clock = setInterval(async () => {
   }
 }, 60_000);
 
+// Hourly: auto-archive & lock finished academic years, advisor renewal warnings, overdue-approval reminders.
+const runJobs = async () => {
+  try {
+    const r = await runDailyJobs();
+    if (r.locked.length || r.advisorWarnings || r.reminders) app.log.info(`[jobs] ${JSON.stringify(r)}`);
+  } catch (e) {
+    app.log.error(`[jobs] ${e instanceof Error ? e.message : 'failed'}`);
+  }
+};
+const jobs = setInterval(runJobs, 60 * 60_000);
+setTimeout(runJobs, 30_000);
+
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, async () => {
     clearInterval(clock);
+    clearInterval(jobs);
     await app.close();
     await closeDb();
     process.exit(0);
