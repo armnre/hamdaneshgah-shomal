@@ -1,7 +1,7 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart, FileSignature, PieChart, Archive, Stamp, GraduationCap, ClipboardList, Award, Trophy, Medal } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, BookOpen, Newspaper, CalendarDays, Tags, Image, ShieldCheck, ScrollText, Settings, Inbox, Menu, LogOut, ExternalLink, Loader2, Lock, CalendarRange, Network, GitMerge, BadgeCheck, UserCog, Vote, UserCheck, ListChecks, Upload, BarChart3, FileBarChart, FileSignature, PieChart, Archive, Stamp, GraduationCap, ClipboardList, Award, Trophy, Medal, ChevronDown, Search } from 'lucide-react';
 import { useAuth, logout } from '../lib/auth';
 import { getMyAccess, claimSuperAdmin, adminOptions, GetMyAccessOutputType } from '../lib/api';
 import { Button } from '@project/components/ui/button';
@@ -56,6 +56,18 @@ const NAV = [
   { to: '/settings', label: 'تنظیمات', icon: Settings, entity: 'settings' },
 ];
 
+type NavItem = (typeof NAV)[number];
+const GROUPS: { id: string; label: string; paths: string[] }[] = [
+  { id: 'workflow', label: 'کارتابل و درخواست‌ها', paths: ['/proposals', '/decrees', '/certificates'] },
+  { id: 'reports', label: 'گزارش‌ها و ارزیابی', paths: ['/activity-reports', '/assoc-reports', '/ranking', '/harekat', '/archive'] },
+  { id: 'assoc', label: 'انجمن‌ها و مسئولیت‌ها', paths: ['/associations', '/advisors', '/associationYears', '/positions', '/terms'] },
+  { id: 'elections', label: 'انتخابات', paths: ['/elections', '/candidates', '/voters', '/voter-import', '/tally', '/reports'] },
+  { id: 'content', label: 'محتوای سایت', paths: ['/news', '/events', '/categories', '/media', '/messages'] },
+  { id: 'base', label: 'اطلاعات پایه', paths: ['/faculties', '/majors', '/years', '/associationMajors'] },
+  { id: 'system', label: 'مدیریت سامانه', paths: ['/members', '/audit', '/settings'] },
+];
+const OPEN_KEY = 'hs-admin-nav-open';
+
 function Center({ children }: { children: React.ReactNode }) {
   return <div className="flex min-h-screen items-center justify-center bg-muted/40 p-6">{children}</div>;
 }
@@ -96,18 +108,82 @@ export default function AdminApp() {
   return <Ctx.Provider value={access}><Shell email={user.email} /></Ctx.Provider>;
 }
 
+function NavItemLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void }) {
+  const base = useBase();
+  const Icon = item.icon;
+  return (
+    <NavLink to={base + item.to} end={item.to === ''} onClick={onNavigate}
+      className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', isActive && 'bg-sidebar-accent font-semibold text-sidebar-primary')}>
+      <Icon className="h-4 w-4 shrink-0 opacity-80" /><span className="truncate">{item.label}</span>
+    </NavLink>
+  );
+}
+
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
   const access = useAccess();
   const base = useBase();
+  const loc = useLocation();
+  const sub = loc.pathname.slice(base.length);
+  const [query, setQuery] = useState('');
+  const [open, setOpen] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem(OPEN_KEY) || '{}'); } catch { return {}; }
+  });
+  useEffect(() => { try { localStorage.setItem(OPEN_KEY, JSON.stringify(open)); } catch { /* ignore */ } }, [open]);
+
+  const allowed = NAV.filter((n) => !n.entity || access.entities.includes(n.entity));
+  const byPath = new Map(allowed.map((n) => [n.to, n]));
+  const sections = GROUPS.map((g) => ({ ...g, items: g.paths.map((p) => byPath.get(p)).filter(Boolean) as NavItem[] })).filter((g) => g.items.length > 0);
+  const grouped = new Set(GROUPS.flatMap((g) => g.paths));
+  const loose = allowed.filter((n) => n.to !== '' && !grouped.has(n.to));
+  if (loose.length) sections.push({ id: 'other', label: 'سایر', paths: [], items: loose });
+  const dashboard = byPath.get('');
+  const total = allowed.length;
+  const flat = total <= 8; // نقش‌های ساده: بدون گروه‌بندی، فهرست کوتاه
+  const q = query.trim();
+
+  if (q) {
+    const hits = allowed.filter((n) => n.label.includes(q));
+    return (
+      <nav className="grid gap-1 p-3" aria-label="منوی مدیریت">
+        <NavSearch value={query} onChange={setQuery} />
+        {hits.length ? hits.map((n) => <NavItemLink key={n.to} item={n} onNavigate={onNavigate} />) : <p className="px-3 py-4 text-xs text-sidebar-foreground/60">موردی پیدا نشد.</p>}
+      </nav>
+    );
+  }
+
   return (
     <nav className="grid gap-1 p-3" aria-label="منوی مدیریت">
-      {NAV.filter((n) => !n.entity || access.entities.includes(n.entity)).map(({ to, label, icon: Icon }) => (
-        <NavLink key={to} to={base + to} end={to === ''} onClick={onNavigate}
-          className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground', isActive && 'bg-sidebar-accent font-semibold text-sidebar-primary')}>
-          <Icon className="h-4 w-4" />{label}
-        </NavLink>
-      ))}
+      {total > 12 && <NavSearch value={query} onChange={setQuery} />}
+      {dashboard && <NavItemLink item={dashboard} onNavigate={onNavigate} />}
+      {flat
+        ? sections.flatMap((s) => s.items).map((n) => <NavItemLink key={n.to} item={n} onNavigate={onNavigate} />)
+        : sections.map((s) => {
+            const hasActive = s.items.some((n) => sub === n.to || sub.startsWith(n.to + '/'));
+            const isOpen = hasActive || (open[s.id] ?? sections.length <= 3);
+            return (
+              <div key={s.id} className="mt-2">
+                <button type="button" onClick={() => setOpen((o) => ({ ...o, [s.id]: !isOpen }))} aria-expanded={isOpen}
+                  className="flex w-full items-center justify-between rounded-md px-3 py-1.5 text-[11px] font-bold tracking-wide text-sidebar-foreground/60 transition hover:text-sidebar-accent-foreground">
+                  <span>{s.label}</span>
+                  <span className="flex items-center gap-1.5">
+                    {!isOpen && <span className="rounded-full bg-sidebar-accent px-1.5 text-[10px] font-medium">{s.items.length}</span>}
+                    <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', !isOpen && 'rotate-90')} />
+                  </span>
+                </button>
+                {isOpen && <div className="mt-0.5 grid gap-0.5 border-s border-sidebar-border/60 ps-2 ms-3">{s.items.map((n) => <NavItemLink key={n.to} item={n} onNavigate={onNavigate} />)}</div>}
+              </div>
+            );
+          })}
     </nav>
+  );
+}
+
+function NavSearch({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <label className="mb-2 flex items-center gap-2 rounded-lg bg-sidebar-accent/60 px-3 py-2 text-sm">
+      <Search className="h-4 w-4 opacity-60" />
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="جستجو در منو…" className="w-full bg-transparent outline-none placeholder:text-sidebar-foreground/50" />
+    </label>
   );
 }
 
